@@ -1,0 +1,1474 @@
+<!doctype html>
+<html lang="fr" data-app="clementia" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Clementia</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%236b2c5c'/%3E%3Ctext x='16' y='23.5' font-family='sans-serif' font-size='21' font-weight='700' text-anchor='middle' fill='%23fff'%3EC%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/suite/suite.css">
+<script src="/suite/suite.js"></script>
+<style>
+  .view{ display:grid; grid-template-columns:minmax(0,1fr); gap:18px; }
+  .modgrid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; }
+  .modcard{ padding:11px 12px; border:1px solid var(--border); border-radius:4px; }
+  .modcard .cat{ font-size:13px; color:var(--muted); } .modcard b{ display:block; margin-bottom:6px; }
+  .modrow{ display:flex; align-items:center; gap:12px; padding:11px 0; border-top:1px solid var(--border); } .modrow:first-child{ border-top:0; }
+  .modrow .grow{ flex:1; min-width:0; } .modrow .grow small{ display:block; font-size:13px; color:var(--muted); }
+  .bar{ height:8px; margin-top:6px; border-radius:2px; background:var(--border); overflow:hidden; } .bar i{ display:block; height:100%; background:var(--accent); }
+  .matrix{ width:auto; font-size:14px; } .matrix td,.matrix th{ width:46px; height:38px; padding:0; border:1px solid var(--border); text-align:center; vertical-align:middle; } .matrix td.sev{ display:table-cell; }
+  .matrix th{ background:var(--surface-2); }
+  .fields{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 14px; } .fields .wide{ grid-column:1/-1; } .fields :is(input,select,textarea){ width:100%; margin:0; }
+  .drawer{ width:680px; } .drawer details,.card > details{ margin-top:14px; } summary{ cursor:pointer; font-weight:600; padding:6px 0; }
+  .quiz{ display:flex; gap:12px; align-items:center; justify-content:space-between; padding:7px 0; border-top:1px solid var(--border); } .quiz label{ margin:0; font-weight:400; } .quiz select{ flex:none; width:125px; margin:0; }
+  .check{ display:flex; gap:9px; align-items:flex-start; margin:8px 0; font-weight:400; } .check input{ flex:none; width:auto; margin:4px 0 0; } .check small{ display:block; color:var(--muted); font-size:13px; }
+  fieldset{ margin:0 0 10px; padding:8px 14px; border:1px solid var(--border); border-radius:4px; } legend{ padding:0 6px; font-weight:600; }
+  .qual{ border-top:1px solid var(--border); padding:4px 0; } .report h4{ margin:22px 0 8px; font-size:17px; } .report p{ margin-bottom:8px; }
+  .gsearch{ position:relative; } .gsearch input{ width:100%; margin:0; } .gsearch > div{ position:absolute; top:44px; left:0; z-index:9; width:380px; max-width:calc(100vw - 28px); max-height:420px; overflow:auto; border:1px solid var(--border); border-radius:6px; background:var(--surface); color:var(--text); }
+  .gsearch .it{ padding:8px 12px; cursor:pointer; } .gsearch .it:hover,.gsearch .it:focus-visible{ background:var(--accent-weak); } .gsearch small{ display:block; color:var(--muted); } .gsearch .none{ padding:12px; color:var(--muted); }
+  @media (max-width:760px){ .fields{ grid-template-columns:minmax(0,1fr); } .gsearch{ order:8; flex:1 0 100%; } }
+  @media print{ .main{ padding:0; max-width:none; } .tabs{ display:none; } .report{ border:0; padding:0; } .report .table-tools{ display:none; } .report table{ font-size:11px; } }
+  .fwcard{ padding:14px 0; border-top:1px solid var(--border); } .fwcard .top{ display:flex; justify-content:space-between; gap:10px; align-items:baseline; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+
+<!-- ==================== CONNEXION ==================== -->
+<div id="login" class="login-wrap">
+  <button class="ghost themetoggle" id="themeBtnLogin" onclick="toggleTheme()">Mode sombre</button>
+  <div class="login">
+    <div class="brand"><span class="logo" id="logoInit">C</span><div><div class="wordmark" id="brandName">Clementia</div><div class="sub">Gouvernance, risques et conformité</div></div></div>
+    <div class="card">
+      <h2>Se connecter</h2>
+      <div id="provSeg" class="seg hidden">
+        <button id="provLocal" class="on" type="button" onclick="setProv('local')">Compte local</button>
+        <button id="provLdap" type="button" onclick="setProv('ldap')">Active Directory</button>
+      </div>
+      <label id="userLabel">Adresse e-mail</label>
+      <input id="username" autocomplete="username" placeholder="prenom.nom@entreprise.com" />
+      <label>Mot de passe</label>
+      <input id="password" type="password" autocomplete="current-password" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()" />
+      <button class="btn block" id="loginBtn" onclick="doLogin()">Connexion</button>
+      <div id="loginMsg" class="msg"></div>
+    </div>
+    <p style="text-align:center;margin-top:16px"><a href="/question">Poser une question / faire un signalement</a></p>
+  </div>
+</div>
+
+<!-- ==================== APPLICATION ==================== -->
+<div id="app" class="hidden">
+  <div class="topbar">
+    <span class="logo" id="logoApp">C</span><span class="wordmark" id="brandName2">Clementia</span>
+    <div class="gsearch"><input id="gs" type="search" aria-label="Chercher dans tous les modules" placeholder="Chercher" autocomplete="off"><div id="gsOut" class="hidden"></div></div>
+    <nav class="nav" id="sidebar" aria-label="Modules"></nav>
+    <span class="spacer"></span>
+    <button class="ghost" id="themeBtn" onclick="toggleTheme()">Mode sombre</button>
+    <div class="userbox"><b id="meName">—</b><span id="meRole">—</span></div>
+    <span class="avatar" id="meAvatar">—</span>
+    <button class="ghost" onclick="logout()">Déconnexion</button>
+  </div>
+    <main class="main">
+
+      <!-- ========== Tableau de bord ========== -->
+      <section id="view-dashboard" class="view hidden">
+        <div class="card hidden" id="dashStart"></div>
+        <div class="tiles" id="dashTiles"></div>
+        <div class="card hidden" id="dbDueCard"><div class="card-head"><h3>À faire dans les 30 jours</h3><button class="ghost sm2" onclick="show('steering')">Toutes les échéances</button></div><div id="dashDue"></div></div>
+        <div class="card hidden" id="dbRisksCard">
+          <div class="card-head"><h3>Risques ouverts</h3><span class="sm muted">vraisemblance × gravité</span></div>
+          <div class="row" style="align-items:flex-start; gap:26px">
+            <div id="dashRiskMatrix"></div>
+            <div style="flex:1; min-width:260px">
+              <div class="sm muted" style="margin-bottom:8px">Risques les plus élevés</div>
+              <div class="tablewrap"><table><tbody id="dashTopRisks"></tbody></table></div>
+            </div>
+          </div>
+        </div>
+        <div class="card hidden" id="dbActionsCard">
+          <div class="card-head"><h3>Actions en retard</h3><button class="ghost sm2" onclick="show('actions')">Ouvrir le plan d'action</button></div>
+          <div class="tablewrap"><table><tbody id="dashLateActions"></tbody></table></div>
+        </div>
+        <div class="card hidden" id="dbComplianceCard">
+          <div class="card-head"><h3>Conformité</h3><button class="ghost sm2" onclick="show('compliance')">Ouvrir</button></div>
+          <div id="dashCompliance"></div>
+        </div>
+      </section>
+
+      <!-- ========== Actifs ========== -->
+      <section id="view-assets" class="view hidden">
+        <div class="card edit-only" id="assetFormCard">
+          <div class="card-head"><h3 id="assetFormTitle">Nouvel actif</h3><button class="ghost sm2 hidden" id="assetCancel" onclick="resetAssetForm()">Annuler</button></div>
+          <div class="row">
+            <div class="field"><label>Nom</label><input id="af_name" placeholder="ERP Finance" /></div>
+            <div class="field"><label>Catégorie</label><select id="af_category"></select></div>
+            <div class="field" style="max-width:130px"><label>Criticité (1-4)</label><select id="af_criticality"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+            <div class="field"><label>Propriétaire</label><input id="af_owner" placeholder="Direction financière" /></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div class="field"><label>Confidentialité</label><select id="af_confidentiality"><option value="">—</option><option value="1">1 Faible</option><option value="2">2 Modéré</option><option value="3">3 Élevé</option><option value="4">4 Critique</option></select></div>
+            <div class="field"><label>Intégrité</label><select id="af_integrity"><option value="">—</option><option value="1">1 Faible</option><option value="2">2 Modéré</option><option value="3">3 Élevé</option><option value="4">4 Critique</option></select></div>
+            <div class="field"><label>Disponibilité</label><select id="af_availability"><option value="">—</option><option value="1">1 Faible</option><option value="2">2 Modéré</option><option value="3">3 Élevé</option><option value="4">4 Critique</option></select></div>
+            <div class="field"><label>Traçabilité</label><select id="af_traceability"><option value="">—</option><option value="1">1 Faible</option><option value="2">2 Modéré</option><option value="3">3 Élevé</option><option value="4">4 Critique</option></select></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div class="field" style="flex:3"><label>Description</label><input id="af_desc" placeholder="Rôle, périmètre…" /></div>
+            <button class="btn" onclick="saveAsset()">Enregistrer</button>
+          </div>
+          <div id="af_msg" class="msg"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Actifs</h3><span class="pill" id="assetCount">0</span></div>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Actif</th><th>Catégorie</th><th>Criticité</th><th title="Disponibilité, intégrité, confidentialité, traçabilité">Besoins D I C T</th><th>Propriétaire</th><th>Dépendances</th><th>Risques</th><th></th></tr></thead>
+            <tbody id="assetBody"></tbody>
+          </table></div>
+        </div>
+        <div class="card hidden" id="assetLinksCard">
+          <div class="card-head"><h3>Dépendances — <span id="al_title">—</span></h3><button class="ghost sm2" onclick="closeAssetLinks()">Fermer</button></div>
+          <div class="row edit-only">
+            <div class="field"><label>Dépend de</label><select id="al_target"></select></div>
+            <div class="field"><label>Note (facultatif)</label><input id="al_note" placeholder="flux applicatif, hébergement…" /></div>
+            <button class="btn" onclick="addAssetLink()">Ajouter</button>
+          </div>
+          <div id="al_list" style="margin-top:12px"></div>
+          <div id="al_msg" class="msg"></div>
+        </div>
+      </section>
+
+      <!-- ========== Risques ========== -->
+      <section id="view-risks" class="view hidden">
+        <div class="card edit-only" id="riskFormCard">
+          <div class="card-head"><h3 id="riskFormTitle">Nouveau risque</h3><button class="ghost sm2 hidden" id="riskCancel" onclick="resetRiskForm()">Annuler</button></div>
+          <div class="row" style="margin-bottom:10px"><div class="field"><label for="rf_model">Scénario type</label><select id="rf_model" onchange="useScenario()"></select></div></div>
+          <div class="row">
+            <div class="field" style="flex:2"><label>Titre</label><input id="rf_title" placeholder="Compromission de l'ERP par hameçonnage" /></div>
+            <div class="field"><label>Source de risque</label><select id="rf_source"></select></div>
+            <div class="field"><label>Propriétaire</label><input id="rf_owner" placeholder="RSSI" /></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div class="field" style="max-width:150px"><label>Vraisemblance actuelle</label><select id="rf_likelihood"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+            <div class="field" style="max-width:150px"><label>Gravité actuelle</label><select id="rf_impact"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+            <div class="field"><label>Traitement</label><select id="rf_treatment"></select></div>
+            <div class="field"><label>Statut</label><select id="rf_status"><option>Ouvert</option><option>Traité</option><option>Accepté</option><option>Clos</option></select></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div class="field"><label>Actifs concernés</label><select id="rf_assets" multiple></select></div>
+            <div class="field"><label>Mesures existantes ou prévues</label><select id="rf_controls" multiple></select></div>
+          </div>
+          <details><summary>Niveau brut, niveau visé, acceptation et revue</summary>
+            <div class="row" style="margin-top:6px">
+              <div class="field"><label>Vraisemblance brute</label><select id="rf_initialLikelihood"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div><div class="field"><label>Gravité brute</label><select id="rf_initialImpact"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+              <div class="field"><label>Vraisemblance visée</label><select id="rf_targetLikelihood"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div><div class="field"><label>Gravité visée</label><select id="rf_targetImpact"><option value="">—</option><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+            </div>
+            <p class="sm muted" style="margin:6px 0">Brut : sans aucune mesure. Actuel : avec les mesures en place. Visé : une fois le plan d'action terminé.</p>
+            <div class="row"><div class="field"><label>Accepté par</label><input id="rf_acceptedBy"></div><div class="field"><label>Accepté jusqu'au</label><input id="rf_acceptedUntil" type="date"></div><div class="field" style="flex:2"><label>Motif de l'acceptation</label><input id="rf_acceptanceNote"></div><div class="field"><label>Prochaine revue</label><input id="rf_reviewDate" type="date"></div></div>
+          </details>
+          <div class="row" style="margin-top:10px">
+            <div class="field" style="flex:3"><label>Scénario / événement redouté</label><textarea id="rf_desc" rows="2"></textarea></div>
+            <button class="btn" onclick="saveRisk()">Enregistrer</button>
+          </div>
+          <div id="rf_msg" class="msg"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Registre des risques</h3><span class="pill" id="riskCount">0</span></div>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Risque</th><th>Source</th><th>Actifs</th><th>Brut</th><th>Actuel</th><th>Visé</th><th>Traitement</th><th>Statut</th><th>Mesures</th><th></th></tr></thead>
+            <tbody id="riskBody"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ========== Plan d'action ========== -->
+      <section id="view-actions" class="view hidden">
+        <div class="card edit-only" id="actionFormCard">
+          <div class="card-head"><h3 id="actionFormTitle">Nouvelle action</h3><button class="ghost sm2 hidden" id="actionCancel" onclick="resetActionForm()">Annuler</button></div>
+          <div class="row">
+            <div class="field" style="flex:2"><label>Titre</label><input id="acf_title" placeholder="Déployer la MFA sur le VPN" /></div>
+            <div class="field"><label>Responsable</label><select id="acf_owner"></select></div>
+            <div class="field" style="max-width:160px"><label>Échéance</label><input id="acf_due" type="date" /></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div class="field" style="max-width:140px"><label>Priorité</label><select id="acf_priority"><option>Basse</option><option selected>Moyenne</option><option>Haute</option></select></div>
+            <div class="field" style="max-width:150px"><label>Statut</label><select id="acf_status"><option>À faire</option><option>En cours</option><option>Terminée</option></select></div>
+            <div class="field"><label>Risque lié</label><select id="acf_risk"></select></div>
+            <div class="field"><label>Mesure liée</label><select id="acf_control"></select></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div class="field" style="flex:3"><label>Description</label><input id="acf_desc" placeholder="Détails, jalons…" /></div>
+            <button class="btn" onclick="saveAction()">Enregistrer</button>
+          </div>
+          <div id="acf_msg" class="msg"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Actions</h3><span class="pill" id="actionCount">0</span></div>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Action</th><th>Responsable</th><th>Échéance</th><th>Priorité</th><th>Statut</th><th>Lié à</th><th></th></tr></thead>
+            <tbody id="actionBody"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ========== Conformité ========== -->
+      <section id="view-compliance" class="view hidden">
+        <div class="tabs" id="compTabs"></div>
+        <div id="comp-audits" class="hidden" style="display:grid; gap:16px"></div>
+        <div id="comp-refs">
+        <div id="fwHome">
+          <div class="card admin-only" id="fwFormCard" style="margin-bottom:16px">
+            <div class="card-head"><h3>Créer votre propre référentiel</h3></div>
+            <div class="row">
+              <div class="field" style="flex:2"><label>Nom</label><input id="fwf_name" placeholder="ISO/IEC 27001, politique interne…" /></div>
+              <div class="field" style="max-width:130px"><label>Version</label><input id="fwf_version" placeholder="2022" /></div>
+              <div class="field" style="flex:2"><label>Description</label><input id="fwf_desc" /></div>
+              <button class="btn" onclick="saveFramework()">Créer</button>
+            </div>
+            <div id="fwf_msg" class="msg"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Mes référentiels</h3></div>
+            <div id="fwList"></div>
+          </div>
+          <div class="card" style="margin-top:16px"><div class="card-head"><h3>Bibliothèque</h3></div><div id="fwLibrary"></div></div>
+        </div>
+
+        <div id="fwDetail" class="hidden" style="display:grid; gap:16px">
+          <div class="card">
+            <div class="card-head"><h3 id="fwDetailTitle">—</h3><button class="ghost sm2" onclick="backToFrameworks()">← Référentiels</button></div>
+            <p class="sm muted" id="fwNotice" style="margin:-6px 0 12px"></p>
+            <div class="card admin-only" id="reqFormCard" style="box-shadow:none; margin-bottom:14px">
+              <div class="row">
+                <div class="field" style="max-width:120px"><label>Code</label><input id="rqf_code" placeholder="A.5.1" /></div>
+                <div class="field" style="flex:2"><label>Titre de l'exigence</label><input id="rqf_title" /></div>
+                <div class="field" style="flex:2"><label>Description</label><input id="rqf_desc" /></div>
+                <button class="btn" onclick="saveRequirement()">Ajouter</button>
+              </div>
+              <div id="rqf_msg" class="msg"></div>
+              <details style="margin-top:10px"><summary>Ajouter toute une liste</summary>
+                <label for="rqf_bulk" style="margin-top:10px">Une exigence par ligne : code ; titre ; description (la description est facultative). Un copier-coller depuis un tableur marche aussi.</label>
+                <textarea id="rqf_bulk" rows="8" placeholder="A.5.1 ; Politiques de sécurité de l'information&#10;A.5.2 ; Fonctions et responsabilités"></textarea>
+                <button class="btn" onclick="importRequirements(this)">Ajouter la liste</button>
+              </details>
+            </div>
+            <div class="tablewrap"><table>
+              <thead><tr><th>Code</th><th>Exigence</th><th>Statut</th><th>Maturité</th><th>Mesures</th><th>Documents</th><th>Preuves</th><th></th></tr></thead>
+              <tbody id="reqBody"></tbody>
+            </table></div>
+          </div>
+          <div class="card hidden" id="reqEditorCard">
+            <div class="card-head"><h3>Évaluation — <span id="re_title">—</span></h3><button class="ghost sm2" onclick="closeReqEditor()">Fermer</button></div>
+            <div class="row">
+              <div class="field" style="max-width:220px"><label>Statut</label><select id="re_status"><option>Non évalué</option><option>Conforme</option><option>Partiellement conforme</option><option>Non conforme</option><option>Non applicable</option></select></div>
+              <div class="field" style="max-width:190px"><label>Maturité</label><select id="re_maturity"></select></div>
+              <div class="field" style="flex:2"><label>Commentaire</label><input id="re_comment" placeholder="Constats, plan de mise en conformité…" /></div>
+            </div>
+            <div id="re_similar"></div>
+            <div class="row" style="margin-top:10px">
+              <div class="field"><label>Mesures de sécurité liées</label><select id="re_controls" multiple></select></div>
+              <div class="field"><label>Documents liés</label><select id="re_documents" multiple></select></div>
+            </div>
+            <div style="margin-top:12px;display:flex;align-items:center;gap:12px">
+              <button class="btn auto" onclick="saveReqEditor()">Enregistrer</button>
+              <span id="re_msg" class="sm muted"></span>
+            </div>
+          </div>
+        </div>
+        </div>
+      </section>
+
+      <!-- ========== Mesures de sécurité ========== -->
+      <section id="view-controls" class="view hidden">
+        <div class="card edit-only" id="controlFormCard">
+          <div class="card-head"><h3 id="controlFormTitle">Nouvelle mesure</h3><button class="ghost sm2 hidden" id="controlCancel" onclick="resetControlForm()">Annuler</button></div>
+          <div class="row">
+            <div class="field" style="flex:2"><label>Nom</label><input id="cf_name" placeholder="MFA sur les accès distants" /></div>
+            <div class="field"><label>Catégorie</label><select id="cf_category"></select></div>
+            <div class="field" style="max-width:160px"><label>Statut</label><select id="cf_status"><option>À l'étude</option><option>Planifiée</option><option>En place</option><option>Non applicable</option></select></div>
+            <div class="field"><label>Responsable</label><input id="cf_owner" /></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div class="field" style="flex:3"><label>Description</label><input id="cf_desc" /></div>
+            <button class="btn" onclick="saveControl()">Enregistrer</button>
+          </div>
+          <div id="cf_msg" class="msg"></div>
+          <details ontoggle="if(this.open)drawControlLibrary()"><summary>Choisir dans la bibliothèque de mesures</summary><div id="ctlLibrary"></div></details>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Mesures</h3><span class="pill" id="controlCount">0</span></div>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Mesure</th><th>Catégorie</th><th>Statut</th><th>Responsable</th><th>Risques</th><th>Exigences</th><th>Preuves</th><th></th></tr></thead>
+            <tbody id="controlBody"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ========== Preuves ========== -->
+      <section id="view-evidence" class="view hidden">
+        <div class="card edit-only" id="evFormCard">
+          <div class="card-head"><h3 id="evFormTitle">Nouvelle preuve</h3><button class="ghost sm2 hidden" id="evCancel" onclick="resetEvForm()">Annuler</button></div>
+          <div class="row">
+            <div class="field" style="flex:2"><label>Nom</label><input id="ef_name" placeholder="Export config MFA — mars" /></div>
+            <div class="field"><label>Type</label><select id="ef_type"></select></div>
+            <div class="field"><label>Mesure liée</label><select id="ef_control"></select></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div class="field"><label>Référentiel (pour lier une exigence)</label><select id="ef_framework" onchange="fillEvReqSelect()"></select></div>
+            <div class="field"><label>Exigence liée</label><select id="ef_requirement"></select></div>
+            <div class="field"><label>Fichier (max 20 Mo)</label><input id="ef_file" type="file" /></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div class="field" style="flex:3"><label>Description</label><input id="ef_desc" /></div>
+            <div class="field" style="max-width:190px"><label>Valable jusqu'au</label><input id="ef_expires" type="date" /></div>
+            <button class="btn" onclick="saveEvidence()">Enregistrer</button>
+          </div>
+          <div id="ef_msg" class="msg"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Preuves</h3><span class="pill" id="evCount">0</span></div>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Preuve</th><th>Type</th><th>Date</th><th>Valable jusqu'au</th><th>Mesure</th><th>Exigence</th><th>Fichier</th><th></th></tr></thead>
+            <tbody id="evBody"></tbody>
+          </table></div>
+        </div>
+      </section>
+
+      <!-- ========== Documents ========== -->
+      <section id="view-documents" class="view hidden">
+        <div class="card edit-only" id="docFormCard">
+          <div class="card-head"><h3 id="docFormTitle">Nouveau document</h3><button class="ghost sm2 hidden" id="docCancel" onclick="resetDocForm()">Annuler</button></div>
+          <div class="row">
+            <div class="field" style="flex:2"><label>Titre</label><input id="df_title" placeholder="Procédure de gestion des incidents" /></div>
+            <div class="field"><label>Type</label><select id="df_type"></select></div>
+            <div class="field" style="max-width:110px"><label>Version</label><input id="df_version" placeholder="1.0" /></div>
+            <div class="field" style="max-width:150px"><label>Statut</label><select id="df_status"><option>Brouillon</option><option>Validé</option><option>Obsolète</option></select></div>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <div class="field"><label>Propriétaire</label><input id="df_owner" /></div>
+            <div class="field" style="max-width:170px"><label>Prochaine revue</label><input id="df_review" type="date" /></div>
+            <div class="field" style="flex:2"><label>Description</label><input id="df_desc" /></div>
+            <div class="field"><label>Fichier (max 20 Mo)</label><input id="df_file" type="file" /></div>
+            <button class="btn" onclick="saveDocument()">Enregistrer</button>
+          </div>
+          <div id="df_msg" class="msg"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Documents</h3><span class="pill" id="docCount">0</span></div>
+          <div class="tablewrap"><table>
+            <thead><tr><th>Document</th><th>Type</th><th>Version</th><th>Statut</th><th>Revue</th><th>Exigences liées</th><th>Fichier</th><th></th></tr></thead>
+            <tbody id="docBody"></tbody>
+          </table></div>
+        </div>
+        <p class="sm muted" style="margin-top:-6px">Le rattachement d'un document à une exigence se fait depuis le module Conformité (bouton « Évaluer » d'une exigence).</p>
+      </section>
+
+      <!-- ========== Sensibilisation (GoPhish) ========== -->
+      <section id="view-phishing" class="view hidden">
+        <div class="card">
+          <div class="card-head"><h3>Campagnes GoPhish</h3><button class="ghost sm2" onclick="loadCampaigns()">Actualiser</button></div>
+          <div id="gophishConfig" class="hidden" style="margin-bottom:14px">
+            <div class="row" style="align-items:flex-end">
+              <div class="field"><label>URL GoPhish</label><input id="gp_url" placeholder="https://gophish.interne:3333" /></div>
+              <div class="field"><label>Clé API</label><input id="gp_key" type="password" placeholder="(laisser vide = conserver)" /></div>
+              <label class="chip" style="cursor:pointer"><input type="checkbox" id="gp_insecure" style="margin-right:6px" />Certif. auto-signé</label>
+              <button class="btn" onclick="saveGophish()">Enregistrer</button>
+              <button class="ghost" onclick="testGophish()">Tester</button>
+            </div>
+            <div id="gp_msg" class="sm muted" style="margin-top:8px"></div>
+          </div>
+          <div class="tablewrap"><table><thead><tr><th>Campagne</th><th>Lancée</th><th>Cibles</th><th>Envoyés</th><th>Ouverts</th><th>Cliqués</th><th>Données soumises</th></tr></thead><tbody id="campaignsBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <!-- ========== Signalements (consultation) ========== -->
+      <section id="view-signalements" class="view hidden">
+        <div class="card">
+          <div class="card-head"><h3>Signalements reçus</h3><button class="ghost sm2" onclick="loadSignalements()">Actualiser</button></div>
+          <div class="tablewrap"><table><thead><tr><th>Date</th><th>Auteur</th><th>Question</th><th>Statut</th></tr></thead><tbody id="sigBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <section id="view-register" class="view hidden"><div class="tabs" id="regTabs"></div><div class="card" id="regBody"></div></section>
+      <section id="view-steering" class="view hidden"><div class="tabs" id="stTabs"></div><div id="stBody"></div></section>
+      <section id="view-account" class="view hidden">
+        <div class="card" style="max-width:640px">
+          <div class="card-head"><h3>Mon compte</h3><span class="pill" id="meProvider">—</span></div>
+          <div class="meta">
+            <div><span class="muted">Nom</span><b id="m_name">—</b></div>
+            <div><span class="muted">Email</span><b id="m_email">—</b></div>
+            <div><span class="muted">Description</span><b id="m_desc">—</b></div>
+            <div><span class="muted">Type de compte</span><b id="m_provider">—</b></div>
+            <div><span class="muted">Accès administrateur</span><b id="m_admin">—</b></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Mes modules</h3></div>
+          <div id="myModsGrid" class="modgrid"></div>
+        </div>
+      </section>
+
+      <!-- ========== Administration ========== -->
+      <section id="view-admin" class="view hidden">
+        <div class="card" id="adminModules">
+          <div class="card-head"><h3>Modules</h3><span class="sm muted">Activer / désactiver pour toute la plateforme</span></div>
+          <div id="modAdminList"></div>
+        </div>
+
+        <div class="card" id="adminMail">
+          <div class="card-head"><h3>Envoi d'e-mails (SMTP)</h3><span class="pill" id="mailState">—</span></div>
+          <p class="sm muted" style="margin-top:-10px;margin-bottom:14px">Utilisé pour notifier les signalements et les actions assignées. Le mot de passe n'est jamais réaffiché.</p>
+          <div class="row">
+            <div class="field" style="flex:2"><label>Serveur SMTP</label><input id="mc_host" placeholder="smtp.entreprise.com" /></div>
+            <div class="field" style="max-width:120px"><label>Port</label><input id="mc_port" type="number" placeholder="587" /></div>
+            <label class="chip" style="cursor:pointer;align-self:center"><input type="checkbox" id="mc_secure" style="margin-right:6px" />TLS implicite (465)</label>
+          </div>
+          <div class="row">
+            <div class="field"><label>Utilisateur</label><input id="mc_user" /></div>
+            <div class="field"><label>Mot de passe</label><input id="mc_pass" type="password" placeholder="(laisser vide = conserver)" /></div>
+          </div>
+          <div class="row">
+            <div class="field" style="flex:2"><label>Expéditeur (From)</label><input id="mc_from" placeholder="Clementia <no-reply@entreprise.com>" /></div>
+            <div class="field"><label>Destinataire des signalements</label><input id="mc_notify" placeholder="vide = tous les administrateurs" /></div>
+          </div>
+          <div class="row" style="align-items:flex-end">
+            <div class="field"><label>Adresse pour l'e-mail de test</label><input id="mc_test" /></div>
+            <button class="btn auto" onclick="saveMail()">Enregistrer</button>
+            <button class="ghost" onclick="testMail()">Envoyer un test</button>
+          </div>
+          <div id="mc_msg" class="msg"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h3>Rappels par e-mail</h3></div>
+          <p class="sm muted" style="margin-bottom:12px">Les administrateurs reçoivent toutes les échéances, chaque responsable reçoit ses actions.</p>
+          <div class="row">
+            <div class="field"><label>Envoi</label><select id="rm_freq"><option value="never">Jamais</option><option value="daily">Chaque jour</option><option value="weekly">Chaque lundi</option></select></div>
+            <div class="field"><label>Prévenir combien de jours avant</label><input id="rm_days" type="number" min="0" max="90"></div>
+            <div class="field"><label>À partir de (heure)</label><input id="rm_hour" type="number" min="0" max="23"></div>
+            <button class="btn auto" onclick="saveReminders()">Enregistrer</button><button class="ghost" onclick="testReminders()">M'envoyer un essai</button>
+          </div>
+          <div id="rm_msg" class="msg"></div>
+        </div>
+
+        <div class="card" id="adminUsers">
+          <div class="card-head"><h3>Utilisateurs</h3><span class="pill" id="userCount">0</span></div>
+          <div class="row" style="margin-bottom:14px">
+            <div class="field"><label>Prénom</label><input id="nu_first" placeholder="Marie" /></div>
+            <div class="field"><label>Nom</label><input id="nu_last" placeholder="Lefèvre" /></div>
+            <div class="field"><label>Email</label><input id="nu_email" placeholder="m.lefevre@entreprise.com" /></div>
+            <div class="field"><label>Description</label><input id="nu_desc" placeholder="RSSI adjoint" /></div>
+            <div class="field"><label>Mot de passe</label><input id="nu_pwd" type="password" placeholder="••••••••" /></div>
+            <button class="btn" onclick="addUser()">Créer (local)</button>
+          </div>
+          <div class="tablewrap"><table><thead><tr><th>Utilisateur</th><th>Email</th><th>Type</th><th>Statut</th><th>Admin</th><th></th></tr></thead><tbody id="usersBody"></tbody></table></div>
+        </div>
+
+        <div class="card hidden" id="permEditor">
+          <div class="card-head"><h3>Droits — <span id="pe_user">—</span></h3><button class="ghost sm2" onclick="closePerms()">Fermer</button></div>
+          <p class="sm muted" style="margin-top:-6px;margin-bottom:8px">Aucun = pas d'accès · Viewer = lecture · Modificateur = édition · Admin = administration du module</p>
+          <div id="pe_list"></div>
+          <div style="margin-top:14px;display:flex;align-items:center;gap:12px">
+            <button class="btn auto" onclick="savePerms()">Enregistrer</button>
+            <span id="pe_msg" class="sm muted"></span>
+          </div>
+        </div>
+
+        <div class="card hidden" id="idEditor">
+          <div class="card-head"><h3>Modifier — <span id="ie_title">—</span></h3><button class="ghost sm2" onclick="closeId()">Fermer</button></div>
+          <div class="row">
+            <div class="field"><label>Prénom</label><input id="ie_first" /></div>
+            <div class="field"><label>Nom</label><input id="ie_last" /></div>
+            <div class="field"><label>Email</label><input id="ie_email" /></div>
+            <div class="field"><label>Description</label><input id="ie_desc" /></div>
+          </div>
+          <div style="margin-top:6px;display:flex;align-items:center;gap:12px">
+            <button class="btn auto" onclick="saveId()">Enregistrer</button>
+            <span id="ie_msg" class="sm muted"></span>
+          </div>
+        </div>
+
+        <div class="card" id="adminRef">
+          <div class="card-head"><h3>Listes de référence</h3></div>
+          <div id="refChips" class="row" style="gap:8px; margin-bottom:14px"></div>
+          <div class="row" style="margin-bottom:14px">
+            <div class="field"><label>Nouvelle valeur</label><input id="nr_val" placeholder="ex. Lanceur d'alerte" /></div>
+            <button class="btn" onclick="addRef()">Ajouter</button>
+          </div>
+          <div class="tablewrap"><table><thead><tr><th>Valeur</th><th></th></tr></thead><tbody id="refBody"></tbody></table></div>
+        </div>
+
+        <div class="card" id="auditCard">
+          <div class="card-head"><h3>Journal d'audit</h3>
+            <div class="row" style="gap:8px">
+              <input id="auditQ" class="inline" placeholder="Filtrer (email, action…)" onkeydown="if(event.key==='Enter')loadAudit()" />
+              <button class="ghost sm2" onclick="loadAudit()">Actualiser</button>
+            </div>
+          </div>
+          <div class="tablewrap"><table><thead><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Entité</th><th>Détails</th><th>IP</th></tr></thead><tbody id="auditBody"></tbody></table></div>
+        </div>
+      </section>
+
+      <div id="noAccess" class="card hidden">
+        <div class="notice">Aucun module ne vous est attribué pour le moment. Contactez un administrateur pour obtenir des accès. Vous pouvez tout de même déposer une question ou un signalement sur <a href="/question">la page dédiée</a>.</div>
+      </div>
+
+    </main>
+</div>
+
+<script>
+  /* ==================== État & helpers ==================== */
+  const REF_CATS = [
+    ["risk_source","Sources de risque"],["treatment","Traitements"],["control_category","Catégories de mesures"],
+    ["doc_type","Types de documents"],["evidence_type","Types de preuves"],["asset_category","Catégories d'actifs"]
+  ];
+  const RANK = { viewer:1, modificateur:2, admin:3 };
+  const LVL_LABEL = { viewer:"Viewer", modificateur:"Modificateur", admin:"Admin" };
+  const LVL_OPTS = [["","Aucun"],["viewer","Viewer"],["modificateur","Modificateur"],["admin","Admin"]];
+  const VIEW_OF = { administration:"admin", dashboard:"dashboard", asset_mapping:"assets", risk_analysis:"risks",
+    action_plan:"actions", compliance:"compliance", controls:"controls", evidence:"evidence",
+    documents:"documents", phishing:"phishing", signalements:"signalements", steering:"steering",
+    ...Object.fromEntries(["recurring","ebios","findings","incidents","continuity","exceptions","privacy","third_parties"].map(k=>[k,"reg-"+k])) };
+
+  let provider = "local";
+  let token = sessionStorage.getItem("cg_token");
+  let me = null, perms = {}, isAdmin = false;
+  let modules = [], allModules = [], usersCache = [], refs = {};
+  let currentView = null, currentFw = null, currentFwName = "", currentReq = null, currentAssetLinks = null;
+  let editingUserId = null, editingIdUser = null, currentCat = "risk_source";
+  const cache = { assets:null, risks:null, controls:null, directory:null, frameworks:null, documents:null, evidence:null, actions:null };
+  const denied = {};
+  const ed = { asset:null, risk:null, action:null, control:null, evidence:null, document:null };
+
+  const $ = (id) => document.getElementById(id);
+  const initials = (name) => (name||"?").split(" ").map(p=>p[0]).slice(0,2).join("").toUpperCase();
+  const esc = (s) => String(s==null?"":s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const can = (key, min) => (RANK[perms[key]]||0) >= (RANK[min]||0);
+  const fmtDate = (d) => d ? new Date(d).toLocaleDateString("fr-FR") : "—";
+  const fmtDateTime = (d) => d ? new Date(d).toLocaleString("fr-FR") : "—";
+  const sevCls = (s) => s<=3 ? "sev1" : s<=6 ? "sev2" : s<=9 ? "sev3" : "sev4";
+  const sevLabel = (s) => s<=3 ? "Faible" : s<=6 ? "Modéré" : s<=9 ? "Élevé" : "Critique";
+
+  /* ==================== Thème ==================== */
+  function applyTheme(t){
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem("cg_theme", t); } catch {}
+    const label = t === "dark" ? "Mode clair" : "Mode sombre";
+    if ($("themeBtn")) $("themeBtn").textContent = label;
+    if ($("themeBtnLogin")) $("themeBtnLogin").textContent = label;
+  }
+  function toggleTheme(){ applyTheme((document.documentElement.dataset.theme === "dark") ? "light" : "dark"); }
+
+  /* ==================== API ==================== */
+  async function api(path, opts = {}) {
+    const headers = Object.assign({ "Content-Type": "application/json" }, opts.headers || {});
+    if (token) headers.Authorization = "Bearer " + token;
+    const res = await fetch(path, Object.assign({}, opts, { headers }));
+    if (res.status === 401 && me) { logout(); throw new Error("Session expirée"); }
+    const data = res.status === 204 ? null : await res.json().catch(() => null);
+    if (!res.ok) { const err = new Error((data && data.error) || "Erreur"); err.status = res.status; throw err; }
+    return data;
+  }
+  // Envoi multipart (fichiers) : ne pas fixer Content-Type (le navigateur gère le boundary)
+  async function apiForm(path, formData, method = "POST") {
+    const headers = {};
+    if (token) headers.Authorization = "Bearer " + token;
+    const res = await fetch(path, { method, headers, body: formData });
+    const data = res.status === 204 ? null : await res.json().catch(() => null);
+    if (!res.ok) throw new Error((data && data.error) || "Erreur");
+    return data;
+  }
+  // Liste protégée par un autre module : 403 = pas le droit, on le note sans planter
+  async function tryList(path, key) {
+    try { const items = await api(path); denied[key] = false; return items; }
+    catch (e) { if (e.status === 403) { denied[key] = true; return []; } throw e; }
+  }
+  // Téléchargement authentifié (le lien direct n'aurait pas le jeton)
+  async function dlFile(url, name) {
+    try {
+      const res = await fetch(url, { headers: { Authorization: "Bearer " + token } });
+      if (!res.ok) throw new Error("Téléchargement impossible");
+      const blob = await res.blob();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob); a.download = name || "fichier";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    } catch (e) { alert(e.message); }
+  }
+
+  /* ==================== Selects ==================== */
+  function fillSelect(el, values, withEmpty, current) {
+    const opts = [];
+    if (withEmpty) opts.push(`<option value="">—</option>`);
+    for (const v of values || []) opts.push(`<option value="${esc(v)}" ${v===current?"selected":""}>${esc(v)}</option>`);
+    el.innerHTML = opts.join("");
+  }
+  function fillSelectPairs(el, pairs, withEmpty, current, deniedNote) {
+    const opts = [];
+    if (deniedNote) { el.innerHTML = `<option value="">(${esc(deniedNote)})</option>`; el.disabled = true; return; }
+    el.disabled = false;
+    if (withEmpty) opts.push(`<option value="">—</option>`);
+    for (const p of pairs || []) opts.push(`<option value="${esc(p.value)}" ${p.value===current?"selected":""}>${esc(p.label)}</option>`);
+    el.innerHTML = opts.join("");
+  }
+  function fillMulti(el, pairs, selectedIds, deniedNote) {
+    if (deniedNote) { el.innerHTML = `<option disabled>(${esc(deniedNote)})</option>`; el.disabled = true; return; }
+    el.disabled = false;
+    const sel = new Set(selectedIds || []);
+    el.innerHTML = (pairs || []).map(p => `<option value="${esc(p.value)}" ${sel.has(p.value)?"selected":""}>${esc(p.label)}</option>`).join("")
+      || `<option disabled>(aucun élément)</option>`;
+  }
+  const selVals = (id) => Array.from($(id).selectedOptions).map(o => o.value).filter(Boolean);
+
+  /* ==================== Connexion ==================== */
+  function setProv(p){ provider=p; $("provLocal").className=p==="local"?"on":""; $("provLdap").className=p==="ldap"?"on":"";
+    $("userLabel").textContent = p==="local" ? "Adresse e-mail" : "Identifiant (sAMAccountName ou UPN)";
+    $("username").placeholder = p==="local" ? "prenom.nom@entreprise.com" : "prenom.nom"; }
+
+  async function doLogin(){
+    $("loginMsg").textContent = "Connexion…"; $("loginMsg").className="msg muted"; $("loginBtn").disabled=true;
+    try {
+      const data = await api("/api/auth/login", { method:"POST", body: JSON.stringify({ username:$("username").value, password:$("password").value, provider }) });
+      token = data.token; sessionStorage.setItem("cg_token", token); me = data.user;
+      await showApp();
+    } catch(e){ $("loginMsg").textContent = e.message; $("loginMsg").className="msg err"; }
+    finally { $("loginBtn").disabled=false; }
+  }
+
+  function logout(){ token=null; me=null; perms={}; sessionStorage.removeItem("cg_token");
+    Object.keys(cache).forEach(k=>cache[k]=null);
+    $("app").classList.add("hidden"); $("login").classList.remove("hidden"); $("password").value=""; $("loginMsg").textContent=""; }
+
+  /* ==================== Application & navigation ==================== */
+  async function showApp(){
+    perms = me.permissions || {}; isAdmin = !!me.isAdmin;
+    $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+    $("meName").textContent = me.displayName; $("meRole").textContent = isAdmin ? "Administrateur" : "Utilisateur";
+    $("meAvatar").textContent = initials(me.displayName);
+    try { refs = await api("/api/reference"); } catch { refs = {}; }
+    try { modules = await api("/api/modules"); } catch { modules = []; }
+    buildNav();
+    $("noAccess").classList.toggle("hidden", modules.length > 0);
+    const first = modules.find(m => m.key === "dashboard") || modules.find(m => m.key !== "administration") || modules[0];
+    show(first ? VIEW_OF[first.key] || "account" : "account");
+  }
+
+  function buildNav(){
+    const items = [];
+    const biz = modules.filter(m => m.key !== "administration");
+    if (biz.length){
+      let group = null;
+      for (const m of biz){
+        const v = VIEW_OF[m.key]; if (!v) continue;
+        if (m.category !== group) items.push(`<div class="navsec">${esc(group = m.category)}</div>`);
+        items.push(`<button class="navitem" data-view="${v}" onclick="show('${v}')">${esc(m.label)}</button>`);
+      }
+    }
+    items.push(`<div class="navsec">Général</div>`);
+    items.push(`<a class="navitem" href="/question" target="_blank" rel="noopener">Question / signalement ↗</a>`);
+    items.push(`<button class="navitem" data-view="account" onclick="show('account')">Mon compte</button>`);
+    if (modules.some(m => m.key === "administration")){
+      items.push(`<div class="navsec">Administration</div>`);
+      items.push(`<button class="navitem" data-view="admin" onclick="show('admin')">Administration</button>`);
+    }
+    $("sidebar").innerHTML = items.join("");
+  }
+
+  function show(v, kind){
+    currentView = v; const reg = v.startsWith("reg-"); closeModal();
+    document.querySelectorAll(".navitem").forEach(b => b.classList.toggle("on", b.dataset.view === v));
+    document.querySelectorAll("main > section.view").forEach(s => s.classList.toggle("hidden", s.id !== "view-" + (reg ? "register" : v)));
+    if (reg) return enterRegister(v.slice(4), kind);
+    switch (v) {
+      case "dashboard": return loadDashboard();
+      case "assets": return enterAssets();
+      case "risks": return enterRisks();
+      case "actions": return enterActions();
+      case "compliance": return enterCompliance();
+      case "controls": return enterControls();
+      case "evidence": return enterEvidence();
+      case "documents": return enterDocuments();
+      case "phishing": return enterPhishing();
+      case "signalements": return loadSignalements();
+      case "admin": return enterAdmin();
+      case "account": return renderAccount();
+      case "steering": return enterSteering();
+    }
+  }
+
+  // Affiche/masque les blocs d'édition d'une vue selon le niveau de l'utilisateur
+  function gate(sectionId, key){
+    const editable = can(key, "modificateur");
+    document.querySelectorAll("#" + sectionId + " .edit-only").forEach(el => el.classList.toggle("hidden", !editable));
+    return editable;
+  }
+  function gateAdmin(sectionId, key){
+    const adm = can(key, "admin");
+    document.querySelectorAll("#" + sectionId + " .admin-only").forEach(el => el.classList.toggle("hidden", !adm));
+    return adm;
+  }
+
+  /* ==================== Tableau de bord ==================== */
+  async function loadDashboard(){
+    let d = {};
+    try { d = await api("/api/dashboard"); } catch { return; }
+    const tiles = [];
+    if (d.assets) tiles.push(`<div class="tile"><b>${d.assets.count}</b><span>Actifs</span></div>`);
+    if (d.risks) tiles.push(`<div class="tile"><b>${d.risks.open}</b><span>Risques ouverts</span></div>`);
+    if (d.risks && (d.risks.byBand["Critique"]||0) > 0) tiles.push(`<div class="tile alert"><b>${d.risks.byBand["Critique"]}</b><span>Risques critiques</span></div>`);
+    if (d.actions) tiles.push(`<div class="tile ${d.actions.late?"alert":""}"><b>${d.actions.late}</b><span>Actions en retard</span></div>`);
+    if (d.actions) tiles.push(`<div class="tile"><b>${d.actions.todo + d.actions.doing}</b><span>Actions en cours / à faire</span></div>`);
+    if (d.controls) { const enPlace = (d.controls.byStatus.find(x=>x.status==="En place")||{}).count||0; tiles.push(`<div class="tile"><b>${enPlace}/${d.controls.count}</b><span>Mesures en place</span></div>`); }
+    if (d.documents) tiles.push(`<div class="tile"><b>${d.documents.count}</b><span>Documents</span></div>`);
+    if (d.evidence) tiles.push(`<div class="tile"><b>${d.evidence.count}</b><span>Preuves</span></div>`);
+    if (d.signalements) tiles.push(`<div class="tile ${d.signalements.new?"alert":""}"><b>${d.signalements.new}</b><span>Signalements nouveaux</span></div>`);
+    for (const r of d.registers || []) tiles.push(`<div class="tile"><b>${r.open}</b><span>${esc(r.label)} en cours</span></div>`);
+    $("dbDueCard").classList.toggle("hidden", !d.deadlines?.length);
+    if (d.deadlines?.length) $("dashDue").innerHTML = dueTable(d.deadlines);
+    // Premiers pas : disparaît dès que chaque étape a au moins un élément.
+    const steps = [["asset_mapping","assets","Déclarer vos actifs importants",d.assets?.count],["compliance","compliance","Choisir un référentiel dans la bibliothèque",d.compliance?.some(f=>f.evaluated)],["controls","controls","Ajouter les mesures déjà en place",d.controls?.count],["risk_analysis","risks","Décrire vos premiers risques à partir d'un scénario type",d.risks?.count]].filter(x=>can(x[0],"modificateur"));
+    $("dashStart").classList.toggle("hidden", !steps.some(x=>!x[3]));
+    $("dashStart").innerHTML = `<div class="card-head"><h3>Pour commencer</h3></div>` + steps.map(x=>`<div class="modrow"><div class="grow">${x[3]?`<span class="muted">${x[2]}</span>`:x[2]}</div>${x[3]?'<span class="muted sm">Fait</span>':`<button class="ghost sm2" onclick="show('${x[1]}')">Ouvrir</button>`}</div>`).join("");
+    $("dashTiles").innerHTML = tiles.join("") || `<div class="notice">Aucune donnée accessible avec vos droits.</div>`;
+
+    $("dbRisksCard").classList.toggle("hidden", !d.risks);
+    if (d.risks){
+      let m = `<table class="matrix"><tr><th></th><th colspan="4">Vraisemblance →</th></tr>`;
+      for (let g = 4; g >= 1; g--){
+        m += `<tr><th>${g===4?"G 4":g}</th>`;
+        for (let v = 1; v <= 4; v++){
+          const n = d.risks.matrix[`${v}-${g}`] || 0;
+          m += `<td class="${n ? "sev "+sevCls(v*g) : ""}">${n || ""}</td>`;
+        }
+        m += `</tr>`;
+      }
+      m += `</table>`;
+      $("dashRiskMatrix").innerHTML = m;
+      $("dashTopRisks").innerHTML = d.risks.top.length
+        ? d.risks.top.map(r=>`<tr><td>${esc(r.title)}</td><td style="width:70px"><span class="sev ${sevCls(r.score)}">${r.score}</span></td></tr>`).join("")
+        : `<tr><td class="muted">Aucun risque ouvert.</td></tr>`;
+    }
+    $("dbActionsCard").classList.toggle("hidden", !d.actions);
+    if (d.actions){
+      $("dashLateActions").innerHTML = d.actions.lateList.length
+        ? d.actions.lateList.map(a=>`<tr><td>${esc(a.title)}</td><td class="muted">${esc(a.owner||"—")}</td><td style="color:var(--danger)">${fmtDate(a.dueDate)}</td></tr>`).join("")
+        : `<tr><td class="muted">Aucune action en retard.</td></tr>`;
+    }
+    $("dbComplianceCard").classList.toggle("hidden", !d.compliance);
+    if (d.compliance){
+      $("dashCompliance").innerHTML = d.compliance.length ? d.compliance.map(f=>`
+        <div style="margin-bottom:12px">
+          <div style="display:flex;justify-content:space-between;font-size:13px"><span>${esc(f.name)}</span><b>${f.rate==null?"—":f.rate+"%"}</b></div>
+          <div class="bar"><i style="width:${f.rate||0}%"></i></div>
+          <div class="sm muted">${f.evaluated}/${f.total} exigences évaluées</div>
+        </div>`).join("") : `<div class="notice">Aucun référentiel.</div>`;
+    }
+  }
+
+  /* ==================== Actifs ==================== */
+  async function ensureAssets(force){ if (cache.assets && !force) return; cache.assets = await tryList("/api/assets", "assets"); }
+  async function enterAssets(){
+    gate("view-assets", "asset_mapping");
+    fillSelect($("af_category"), refs.asset_category ? refs.asset_category.map(x=>x.value) : [], true, "");
+    await loadAssets();
+  }
+  async function loadAssets(){
+    await ensureAssets(true);
+    const canEdit = can("asset_mapping", "modificateur");
+    $("assetCount").textContent = cache.assets.length;
+    $("assetBody").innerHTML = cache.assets.length ? cache.assets.map(a=>`
+      <tr>
+        <td><b>${esc(a.name)}</b>${a.description?`<div class="sm muted">${esc(a.description)}</div>`:""}</td>
+        <td class="muted">${esc(a.category||"—")}</td>
+        <td><span class="sev ${sevCls(a.criticality*4)}">${a.criticality}</span></td>
+        <td class="mono sm" style="white-space:nowrap">${[a.availability,a.integrity,a.confidentiality,a.traceability].map(n=>n??"·").join(" ")}</td>
+        <td class="muted">${esc(a.owner||"—")}</td>
+        <td class="muted">${a.dependsOn + a.requiredBy}</td>
+        <td class="muted">${a.riskCount}</td>
+        <td style="white-space:nowrap">
+          <button class="ghost sm2" onclick="openAssetLinks('${a.id}')">Dépendances</button>
+          ${canEdit?`<button class="ghost sm2" onclick="editAsset('${a.id}')">Modifier</button> <button class="del" onclick="delAsset('${a.id}')">×</button>`:""}
+        </td>
+      </tr>`).join("") : `<tr><td colspan="8" class="muted">Aucun actif. ${canEdit?"Créez le premier ci-dessus.":""}</td></tr>`;
+  }
+  const NEEDS = ["confidentiality","integrity","availability","traceability"];
+  function resetAssetForm(){ NEEDS.forEach(k=>$("af_"+k).value=""); ed.asset=null; $("assetFormTitle").textContent="Nouvel actif"; $("assetCancel").classList.add("hidden");
+    $("af_name").value=$("af_owner").value=$("af_desc").value=""; $("af_category").value=""; $("af_criticality").value="2"; $("af_msg").textContent=""; }
+  function editAsset(id){
+    const a = cache.assets.find(x=>x.id===id); if(!a) return;
+    ed.asset=id; $("assetFormTitle").textContent="Modifier : "+a.name; $("assetCancel").classList.remove("hidden");
+    $("af_name").value=a.name; $("af_category").value=a.category||""; $("af_criticality").value=String(a.criticality);
+    NEEDS.forEach(k=>$("af_"+k).value=a[k]||""); $("af_owner").value=a.owner||""; $("af_desc").value=a.description||"";
+    $("assetFormCard").scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+  async function saveAsset(){
+    const body = { name:$("af_name").value, category:$("af_category").value, criticality:$("af_criticality").value, owner:$("af_owner").value, description:$("af_desc").value };
+    NEEDS.forEach(k=>body[k]=$("af_"+k).value);
+    try {
+      if (ed.asset) await api("/api/assets/"+ed.asset, { method:"PATCH", body: JSON.stringify(body) });
+      else await api("/api/assets", { method:"POST", body: JSON.stringify(body) });
+      resetAssetForm(); await loadAssets();
+    } catch(e){ $("af_msg").textContent=e.message; $("af_msg").className="msg err"; }
+  }
+  async function delAsset(id){ if(!confirm("Supprimer cet actif ?"))return; await api("/api/assets/"+id,{method:"DELETE"}).catch(e=>alert(e.message)); if(currentAssetLinks===id)closeAssetLinks(); loadAssets(); }
+  async function openAssetLinks(id){
+    currentAssetLinks = id;
+    try {
+      const d = await api("/api/assets/"+id);
+      $("al_title").textContent = d.name;
+      fillSelectPairs($("al_target"), cache.assets.filter(x=>x.id!==id).map(x=>({value:x.id,label:x.name})), true, "");
+      const canEdit = can("asset_mapping","modificateur");
+      const row = (l, dir) => `<div class="modrow"><div class="grow"><b>${dir} ${esc(l.name)}</b>${l.note?`<small>${esc(l.note)}</small>`:""}</div>${canEdit?`<button class="del" onclick="delAssetLink('${l.linkId}')">×</button>`:""}</div>`;
+      $("al_list").innerHTML =
+        (d.dependsOn.length || d.requiredBy.length)
+          ? d.dependsOn.map(l=>row(l,"Dépend de :")).join("") + d.requiredBy.map(l=>row(l,"Requis par :")).join("")
+          : `<div class="notice">Aucune dépendance.</div>`;
+      $("al_msg").textContent="";
+      $("assetLinksCard").classList.remove("hidden");
+      gate("view-assets", "asset_mapping");
+      $("assetLinksCard").scrollIntoView({behavior:"smooth", block:"nearest"});
+    } catch(e){ alert(e.message); }
+  }
+  function closeAssetLinks(){ currentAssetLinks=null; $("assetLinksCard").classList.add("hidden"); }
+  async function addAssetLink(){
+    if(!currentAssetLinks) return;
+    try { await api(`/api/assets/${currentAssetLinks}/links`, { method:"POST", body: JSON.stringify({ toId:$("al_target").value, note:$("al_note").value }) });
+      $("al_note").value=""; openAssetLinks(currentAssetLinks); loadAssets();
+    } catch(e){ $("al_msg").textContent=e.message; $("al_msg").className="msg err"; }
+  }
+  async function delAssetLink(linkId){ await api("/api/assets/links/"+linkId,{method:"DELETE"}).catch(()=>{}); openAssetLinks(currentAssetLinks); loadAssets(); }
+
+  /* ==================== Risques ==================== */
+  async function ensureControls(force){ if (cache.controls && !force) return; cache.controls = await tryList("/api/controls", "controls"); }
+  async function enterRisks(){
+    gate("view-risks", "risk_analysis"); await drawScenarios();
+    fillSelect($("rf_source"), refs.risk_source ? refs.risk_source.map(x=>x.value) : [], true, "");
+    fillSelect($("rf_treatment"), refs.treatment ? refs.treatment.map(x=>x.value) : [], true, "");
+    await ensureAssets(); await ensureControls();
+    fillMulti($("rf_assets"), cache.assets.map(a=>({value:a.id,label:a.name})), [], denied.assets ? "droit Actifs requis" : null);
+    fillMulti($("rf_controls"), cache.controls.map(c=>({value:c.id,label:c.name})), [], denied.controls ? "droit Mesures requis" : null);
+    await loadRisks();
+  }
+  async function loadRisks(){
+    cache.risks = await api("/api/risks").catch(()=>[]);
+    const canEdit = can("risk_analysis","modificateur");
+    $("riskCount").textContent = cache.risks.length;
+    $("riskBody").innerHTML = cache.risks.length ? cache.risks.map(r=>`
+      <tr>
+        <td style="min-width:180px"><b>${esc(r.title)}</b>${r.description?`<div class="sm muted">${esc(r.description)}</div>`:""}${r.owner?`<div class="sm muted">Resp. : ${esc(r.owner)}</div>`:""}</td>
+        <td class="muted">${esc(r.source||"—")}</td>
+        <td>${r.assets.map(a=>`<span class="tag">${esc(a.name)}</span>`).join("")||'<span class="muted sm">—</span>'}</td>
+        <td>${level(r.initialLikelihood,r.initialImpact)}</td>
+        <td title="Vraisemblance ${r.likelihood}, gravité ${r.impact}">${level(r.likelihood,r.impact)}</td>
+        <td>${level(r.targetLikelihood,r.targetImpact)}</td>
+        <td class="muted">${esc(r.treatment||"—")}</td>
+        <td class="muted">${esc(r.status)}${r.status==="Accepté"&&r.acceptedUntil?`<div class="sm">jusqu'au ${fmtDate(r.acceptedUntil)}</div>`:""}</td>
+        <td>${r.controls.map(c=>`<span class="tag">${esc(c.name)}</span>`).join("")||'<span class="muted sm">—</span>'}</td>
+        <td style="white-space:nowrap">${canEdit?`<button class="ghost sm2" onclick="editRisk('${r.id}')">Modifier</button> <button class="del" onclick="delRisk('${r.id}')">×</button>`:""}</td>
+      </tr>`).join("") : `<tr><td colspan="10" class="muted">Aucun risque enregistré.</td></tr>`;
+  }
+  const RISK_MORE = ["initialLikelihood","initialImpact","targetLikelihood","targetImpact","acceptedBy","acceptanceNote","acceptedUntil","reviewDate"];
+  function resetRiskForm(){ RISK_MORE.forEach(k=>$("rf_"+k).value=""); $("rf_model").value=""; ed.risk=null; $("riskFormTitle").textContent="Nouveau risque"; $("riskCancel").classList.add("hidden");
+    $("rf_title").value=$("rf_owner").value=$("rf_desc").value=""; $("rf_source").value=""; $("rf_treatment").value="";
+    $("rf_likelihood").value="2"; $("rf_impact").value="2"; $("rf_status").value="Ouvert";
+    fillMulti($("rf_assets"), cache.assets.map(a=>({value:a.id,label:a.name})), [], denied.assets ? "droit Actifs requis" : null);
+    fillMulti($("rf_controls"), cache.controls.map(c=>({value:c.id,label:c.name})), [], denied.controls ? "droit Mesures requis" : null);
+    $("rf_msg").textContent=""; }
+  function editRisk(id){
+    const r = cache.risks.find(x=>x.id===id); if(!r) return;
+    ed.risk=id; $("riskFormTitle").textContent="Modifier : "+r.title; $("riskCancel").classList.remove("hidden");
+    RISK_MORE.forEach(k=>$("rf_"+k).value=/Until|Date/.test(k)?dayValue(r[k]):r[k]||"");
+    $("riskFormCard").querySelector("details").open = RISK_MORE.some(k=>r[k]);
+    $("rf_title").value=r.title; $("rf_source").value=r.source||""; $("rf_owner").value=r.owner||"";
+    $("rf_likelihood").value=String(r.likelihood); $("rf_impact").value=String(r.impact);
+    $("rf_treatment").value=r.treatment||""; $("rf_status").value=r.status; $("rf_desc").value=r.description||"";
+    fillMulti($("rf_assets"), cache.assets.map(a=>({value:a.id,label:a.name})), r.assets.map(a=>a.id), denied.assets ? "droit Actifs requis" : null);
+    fillMulti($("rf_controls"), cache.controls.map(c=>({value:c.id,label:c.name})), r.controls.map(c=>c.id), denied.controls ? "droit Mesures requis" : null);
+    $("riskFormCard").scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+  async function saveRisk(){
+    const body = { title:$("rf_title").value, source:$("rf_source").value, description:$("rf_desc").value,
+      likelihood:$("rf_likelihood").value, impact:$("rf_impact").value, treatment:$("rf_treatment").value,
+      status:$("rf_status").value, owner:$("rf_owner").value };
+    RISK_MORE.forEach(k=>body[k]=$("rf_"+k).value);
+    if (!denied.assets) body.assetIds = selVals("rf_assets");
+    if (!denied.controls) body.controlIds = selVals("rf_controls");
+    try {
+      if (ed.risk) await api("/api/risks/"+ed.risk, { method:"PATCH", body: JSON.stringify(body) });
+      else await api("/api/risks", { method:"POST", body: JSON.stringify(body) });
+      resetRiskForm(); await loadRisks();
+    } catch(e){ $("rf_msg").textContent=e.message; $("rf_msg").className="msg err"; }
+  }
+  async function delRisk(id){ if(!confirm("Supprimer ce risque ?"))return; await api("/api/risks/"+id,{method:"DELETE"}).catch(e=>alert(e.message)); loadRisks(); }
+
+  /* ==================== Plan d'action ==================== */
+  async function ensureDirectory(force){ if (cache.directory && !force) return; cache.directory = await api("/api/users/directory").catch(()=>[]); }
+  async function ensureRisks(force){ if (cache.risks && !force) return; cache.risks = await tryList("/api/risks", "risks"); }
+  async function enterActions(){
+    gate("view-actions", "action_plan");
+    await ensureDirectory(); await ensureRisks(); await ensureControls();
+    fillSelectPairs($("acf_owner"), cache.directory.map(u=>({value:u.id,label:u.displayName})), true, "");
+    fillSelectPairs($("acf_risk"), cache.risks.map(r=>({value:r.id,label:r.title})), true, "", denied.risks ? "droit Risques requis" : null);
+    fillSelectPairs($("acf_control"), cache.controls.map(c=>({value:c.id,label:c.name})), true, "", denied.controls ? "droit Mesures requis" : null);
+    await loadActions();
+  }
+  async function loadActions(){
+    cache.actions = await api("/api/actions").catch(()=>[]);
+    const canEdit = can("action_plan","modificateur");
+    $("actionCount").textContent = cache.actions.length;
+    $("actionBody").innerHTML = cache.actions.length ? cache.actions.map(a=>{
+      const statusCell = canEdit
+        ? `<select class="inline" onchange="quickActionStatus('${a.id}', this.value)"><option ${a.status==="À faire"?"selected":""}>À faire</option><option ${a.status==="En cours"?"selected":""}>En cours</option><option ${a.status==="Terminée"?"selected":""}>Terminée</option></select>`
+        : esc(a.status);
+      const links = [
+        a.risk ? `<span class="tag" title="Risque">${esc(a.risk.title)}</span>` : "",
+        a.control ? `<span class="tag" title="Mesure">${esc(a.control.name)}</span>` : "",
+      ].join("") || '<span class="muted sm">—</span>';
+      return `<tr>
+        <td style="min-width:180px"><b>${esc(a.title)}</b>${a.description?`<div class="sm muted">${esc(a.description)}</div>`:""}</td>
+        <td class="muted">${a.owner?esc(a.owner.displayName):"—"}</td>
+        <td style="${a.late?"color:var(--danger);font-weight:600":""}">${fmtDate(a.dueDate)}${a.late?" (en retard)":""}</td>
+        <td class="muted">${esc(a.priority)}</td>
+        <td>${statusCell}</td>
+        <td>${links}</td>
+        <td style="white-space:nowrap">${canEdit?`<button class="ghost sm2" onclick="editAction('${a.id}')">Modifier</button> <button class="del" onclick="delAction('${a.id}')">×</button>`:""}</td>
+      </tr>`;
+    }).join("") : `<tr><td colspan="7" class="muted">Aucune action.</td></tr>`;
+  }
+  function resetActionForm(){ ed.action=null; $("actionFormTitle").textContent="Nouvelle action"; $("actionCancel").classList.add("hidden");
+    $("acf_title").value=$("acf_desc").value=$("acf_due").value=""; $("acf_owner").value=""; $("acf_risk").value=""; $("acf_control").value="";
+    $("acf_priority").value="Moyenne"; $("acf_status").value="À faire"; $("acf_msg").textContent=""; }
+  function editAction(id){
+    const a = cache.actions.find(x=>x.id===id); if(!a) return;
+    ed.action=id; $("actionFormTitle").textContent="Modifier : "+a.title; $("actionCancel").classList.remove("hidden");
+    $("acf_title").value=a.title; $("acf_desc").value=a.description||"";
+    $("acf_due").value=a.dueDate?String(a.dueDate).slice(0,10):"";
+    $("acf_owner").value=a.owner?a.owner.id:""; $("acf_priority").value=a.priority; $("acf_status").value=a.status;
+    if (!denied.risks) $("acf_risk").value=a.risk?a.risk.id:"";
+    if (!denied.controls) $("acf_control").value=a.control?a.control.id:"";
+    $("actionFormCard").scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+  async function saveAction(){
+    const body = { title:$("acf_title").value, description:$("acf_desc").value, dueDate:$("acf_due").value,
+      ownerId:$("acf_owner").value, priority:$("acf_priority").value, status:$("acf_status").value };
+    if (!denied.risks) body.riskId = $("acf_risk").value;
+    if (!denied.controls) body.controlId = $("acf_control").value;
+    try {
+      if (ed.action) await api("/api/actions/"+ed.action, { method:"PATCH", body: JSON.stringify(body) });
+      else await api("/api/actions", { method:"POST", body: JSON.stringify(body) });
+      resetActionForm(); await loadActions();
+    } catch(e){ $("acf_msg").textContent=e.message; $("acf_msg").className="msg err"; }
+  }
+  async function quickActionStatus(id, status){ try{ await api("/api/actions/"+id, { method:"PATCH", body: JSON.stringify({ status }) }); loadActions(); }catch(e){ alert(e.message); loadActions(); } }
+  async function delAction(id){ if(!confirm("Supprimer cette action ?"))return; await api("/api/actions/"+id,{method:"DELETE"}).catch(e=>alert(e.message)); loadActions(); }
+
+  /* ==================== Conformité ==================== */
+  let currentReqs = [];
+  async function ensureFrameworks(force){ if (cache.frameworks && !force) return; cache.frameworks = await tryList("/api/frameworks", "frameworks"); }
+  async function ensureDocuments(force){ if (cache.documents && !force) return; cache.documents = await tryList("/api/documents", "documents"); }
+  async function enterCompliance(){
+    gateAdmin("view-compliance", "compliance");
+    backToFrameworks(); compTab("refs"); drawFrameworkLibrary();
+    await loadFrameworks();
+  }
+  async function loadFrameworks(){
+    await ensureFrameworks(true);
+    const canAdm = can("compliance","admin");
+    $("fwList").innerHTML = cache.frameworks.length ? cache.frameworks.map(f=>`
+      <div class="fwcard">
+        <div class="top">
+          <div><b>${esc(f.name)}</b>${f.version?` <span class="pill">${esc(f.version)}</span>`:""}</div>
+          <b>${f.rate==null?"—":f.rate+"%"}</b>
+        </div>
+        ${f.description?`<div class="sm muted" style="margin-top:4px">${esc(f.description)}</div>`:""}
+        <div class="bar"><i style="width:${f.rate||0}%"></i></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px">
+          <span class="sm muted">${f.evaluated}/${f.total} exigences évaluées${f.maturity!=null?`, maturité ${f.maturity}/5`:""}</span>
+          <span>
+            <button class="ghost sm2" onclick="openFramework('${f.id}')">Ouvrir</button>
+            ${canAdm?`<button class="del" title="Supprimer" onclick="delFramework('${f.id}')">×</button>`:""}
+          </span>
+        </div>
+      </div>`).join("") : `<div class="notice">Aucun référentiel. ${canAdm?"Ajoutez-en un depuis la bibliothèque ci-dessous.":""}</div>`;
+  }
+  async function saveFramework(){
+    try {
+      await api("/api/frameworks", { method:"POST", body: JSON.stringify({ name:$("fwf_name").value, version:$("fwf_version").value, description:$("fwf_desc").value }) });
+      $("fwf_name").value=$("fwf_version").value=$("fwf_desc").value=""; $("fwf_msg").textContent="";
+      await loadFrameworks();
+    } catch(e){ $("fwf_msg").textContent=e.message; $("fwf_msg").className="msg err"; }
+  }
+  async function delFramework(id){
+    if(!confirm("Supprimer ce référentiel et toutes ses exigences ?"))return;
+    await api("/api/frameworks/"+id,{method:"DELETE"}).catch(e=>alert(e.message));
+    loadFrameworks();
+  }
+  function backToFrameworks(){ currentFw=null; $("fwHome").classList.remove("hidden"); $("fwDetail").classList.add("hidden"); closeReqEditor(); }
+  async function openFramework(id){
+    currentFw = id;
+    const f = (cache.frameworks||[]).find(x=>x.id===id);
+    $("fwNotice").textContent = f?.notice || "";
+    $("fwDetailTitle").textContent = f ? f.name + (f.version?` (${f.version})`:"") : "Référentiel";
+    $("fwHome").classList.add("hidden"); $("fwDetail").classList.remove("hidden");
+    closeReqEditor();
+    await loadRequirements();
+  }
+  const reqPill = (s) => {
+    const c = s==="Conforme" ? "var(--success)" : s==="Partiellement conforme" ? "var(--warn)" : s==="Non conforme" ? "var(--danger)" : "var(--muted)";
+    return `<span class="badge" style="color:${c};border-color:${c};cursor:default">${esc(s)}</span>`;
+  };
+  async function loadRequirements(){
+    if (!currentFw) return;
+    currentReqs = await api(`/api/frameworks/${currentFw}/requirements`).catch(()=>[]);
+    const canMod = can("compliance","modificateur");
+    const canAdm = can("compliance","admin");
+    $("reqBody").innerHTML = currentReqs.length ? currentReqs.map(r=>`
+      <tr>
+        <td style="white-space:nowrap"><b>${esc(r.code)}</b></td>
+        <td style="min-width:200px">${esc(r.title)}${r.description?(r.description.length>160?`<details class="sm muted" style="margin:0"><summary style="font-weight:400;padding:0">Lire le détail</summary><div style="white-space:pre-line">${esc(r.description)}</div></details>`:`<div class="sm muted">${esc(r.description)}</div>`):""}${r.comment?`<div class="sm muted">${esc(r.comment)}</div>`:""}</td>
+        <td>${reqPill(r.status)}</td>
+        <td>${r.maturity??"—"}</td>
+        <td>${r.controls.map(c=>`<span class="tag">${esc(c.name)}</span>`).join("")||'<span class="muted sm">—</span>'}</td>
+        <td>${r.documents.map(d=>`<span class="tag">${esc(d.title)}</span>`).join("")||'<span class="muted sm">—</span>'}</td>
+        <td class="muted">${r.evidenceCount||0}</td>
+        <td style="white-space:nowrap">
+          ${canMod?`<button class="ghost sm2" onclick="openReqEditor('${r.id}')">Évaluer</button>`:""}
+          ${canAdm?` <button class="del" onclick="delRequirement('${r.id}')">×</button>`:""}
+        </td>
+      </tr>`).join("") : `<tr><td colspan="8" class="muted">Aucune exigence dans ce référentiel.</td></tr>`;
+  }
+  async function saveRequirement(){
+    if (!currentFw) return;
+    try {
+      await api(`/api/frameworks/${currentFw}/requirements`, { method:"POST", body: JSON.stringify({ code:$("rqf_code").value, title:$("rqf_title").value, description:$("rqf_desc").value }) });
+      $("rqf_code").value=$("rqf_title").value=$("rqf_desc").value=""; $("rqf_msg").textContent="";
+      await loadRequirements(); loadFrameworks();
+    } catch(e){ $("rqf_msg").textContent=e.message; $("rqf_msg").className="msg err"; }
+  }
+  async function importRequirements(btn){
+    const msg = $("rqf_msg"), known = new Set(currentReqs.map(r=>r.code));
+    const lines = $("rqf_bulk").value.split(/\r?\n/).map(l=>l.split(/[;\t]/).map(x=>x.trim())).filter(l=>l.some(Boolean));
+    const bad = lines.filter(l=>!l[0] || !l[1]);
+    if (!lines.length || bad.length) { msg.className="msg err"; msg.textContent = lines.length ? `Code ou titre manquant : « ${bad[0].join(" ; ")} ». Rien n'a été ajouté.` : "La liste est vide."; return; }
+    btn.disabled = true; let added = 0, skipped = 0;
+    try {
+      for (const [code, title, description] of lines) {
+        if (known.has(code)) { skipped++; continue; }
+        await api(`/api/frameworks/${currentFw}/requirements`, { method:"POST", body: JSON.stringify({ code, title, description, sortOrder: currentReqs.length + added }) });
+        known.add(code); added++; msg.className="msg"; msg.textContent=`Ajout… ${added}/${lines.length}`;
+      }
+      $("rqf_bulk").value=""; msg.className="msg ok"; msg.textContent=`${added} exigence(s) ajoutée(s), ${skipped} déjà présente(s).`;
+    } catch(e){ msg.className="msg err"; msg.textContent=`Arrêt après ${added} ajout(s) : ${e.message}`; }
+    btn.disabled = false; await loadRequirements(); loadFrameworks();
+  }
+  async function delRequirement(rid){
+    if(!confirm("Supprimer cette exigence ?"))return;
+    await api("/api/frameworks/requirements/"+rid,{method:"DELETE"}).catch(e=>alert(e.message));
+    if(currentReq===rid) closeReqEditor();
+    loadRequirements(); loadFrameworks();
+  }
+  async function openReqEditor(rid){
+    const r = currentReqs.find(x=>x.id===rid); if(!r) return;
+    currentReq = rid;
+    $("re_title").textContent = r.code + " — " + r.title;
+    $("re_status").value = r.status; $("re_comment").value = r.comment || ""; $("re_maturity").innerHTML = maturityOptions(r.maturity);
+    api(`/api/frameworks/requirements/${rid}/similar`).then(l=>{ if(currentReq===rid) $("re_similar").innerHTML = l.length ? `<details><summary>Même thème dans vos autres référentiels (${l.length})</summary>${l.map(x=>`<div style="padding:5px 0" class="sm">${reqPill(x.status)} ${esc(x.framework)}, ${esc(x.code)} ${esc(x.title.slice(0,110))}${x.comment?` : ${esc(x.comment)}`:""}</div>`).join("")}</details>` : ""; }).catch(()=>{});
+    await ensureControls(); await ensureDocuments();
+    fillMulti($("re_controls"), cache.controls.map(c=>({value:c.id,label:c.name})), r.controls.map(c=>c.id), denied.controls ? "droit Mesures requis" : null);
+    fillMulti($("re_documents"), cache.documents.map(d=>({value:d.id,label:d.title})), r.documents.map(d=>d.id), denied.documents ? "droit Documents requis" : null);
+    $("re_msg").textContent = "";
+    $("reqEditorCard").classList.remove("hidden");
+    $("reqEditorCard").scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+  function closeReqEditor(){ currentReq=null; if($("reqEditorCard")) $("reqEditorCard").classList.add("hidden"); }
+  async function saveReqEditor(){
+    if (!currentReq) return;
+    try {
+      await api(`/api/frameworks/requirements/${currentReq}/assessment`, { method:"PATCH", body: JSON.stringify({ status:$("re_status").value, comment:$("re_comment").value, maturity:$("re_maturity").value }) });
+      const links = {};
+      if (!denied.controls) links.controlIds = selVals("re_controls");
+      if (!denied.documents) links.documentIds = selVals("re_documents");
+      if (Object.keys(links).length) await api(`/api/frameworks/requirements/${currentReq}/links`, { method:"PUT", body: JSON.stringify(links) });
+      $("re_msg").textContent="Enregistré."; $("re_msg").className="sm ok";
+      await loadRequirements(); loadFrameworks();
+    } catch(e){ $("re_msg").textContent=e.message; $("re_msg").className="sm err"; }
+  }
+
+  /* ==================== Mesures de sécurité ==================== */
+  async function enterControls(){
+    gate("view-controls", "controls");
+    fillSelect($("cf_category"), refs.control_category ? refs.control_category.map(x=>x.value) : [], true, "");
+    await loadControls();
+  }
+  async function loadControls(){
+    await ensureControls(true);
+    const canEdit = can("controls","modificateur");
+    $("controlCount").textContent = cache.controls.length;
+    $("controlBody").innerHTML = cache.controls.length ? cache.controls.map(c=>`
+      <tr>
+        <td style="min-width:180px"><b>${esc(c.name)}</b>${c.description?`<div class="sm muted">${esc(c.description)}</div>`:""}</td>
+        <td class="muted">${esc(c.category||"—")}</td>
+        <td class="muted">${esc(c.status)}</td>
+        <td class="muted">${esc(c.owner||"—")}</td>
+        <td class="muted">${c.riskCount}</td>
+        <td class="muted">${c.requirementCount}</td>
+        <td class="muted">${c.evidenceCount}</td>
+        <td style="white-space:nowrap">${canEdit?`<button class="ghost sm2" onclick="editControl('${c.id}')">Modifier</button> <button class="del" onclick="delControl('${c.id}')">×</button>`:""}</td>
+      </tr>`).join("") : `<tr><td colspan="8" class="muted">Aucune mesure.</td></tr>`;
+  }
+  function resetControlForm(){ ed.control=null; $("controlFormTitle").textContent="Nouvelle mesure"; $("controlCancel").classList.add("hidden");
+    $("cf_name").value=$("cf_owner").value=$("cf_desc").value=""; $("cf_category").value=""; $("cf_status").value="À l'étude"; $("cf_msg").textContent=""; }
+  function editControl(id){
+    const c = cache.controls.find(x=>x.id===id); if(!c) return;
+    ed.control=id; $("controlFormTitle").textContent="Modifier : "+c.name; $("controlCancel").classList.remove("hidden");
+    $("cf_name").value=c.name; $("cf_category").value=c.category||""; $("cf_status").value=c.status;
+    $("cf_owner").value=c.owner||""; $("cf_desc").value=c.description||"";
+    $("controlFormCard").scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+  async function saveControl(){
+    const body = { name:$("cf_name").value, category:$("cf_category").value, status:$("cf_status").value, owner:$("cf_owner").value, description:$("cf_desc").value };
+    try {
+      if (ed.control) await api("/api/controls/"+ed.control, { method:"PATCH", body: JSON.stringify(body) });
+      else await api("/api/controls", { method:"POST", body: JSON.stringify(body) });
+      resetControlForm(); await loadControls();
+    } catch(e){ $("cf_msg").textContent=e.message; $("cf_msg").className="msg err"; }
+  }
+  async function delControl(id){ if(!confirm("Supprimer cette mesure ?"))return; await api("/api/controls/"+id,{method:"DELETE"}).catch(e=>alert(e.message)); loadControls(); }
+
+  /* ==================== Preuves ==================== */
+  async function enterEvidence(){
+    gate("view-evidence", "evidence");
+    fillSelect($("ef_type"), refs.evidence_type ? refs.evidence_type.map(x=>x.value) : [], true, "");
+    await ensureControls(); await ensureFrameworks();
+    fillSelectPairs($("ef_control"), cache.controls.map(c=>({value:c.id,label:c.name})), true, "", denied.controls ? "droit Mesures requis" : null);
+    fillSelectPairs($("ef_framework"), cache.frameworks.map(f=>({value:f.id,label:f.name})), true, "", denied.frameworks ? "droit Conformité requis" : null);
+    fillSelectPairs($("ef_requirement"), [], true, "");
+    await loadEvidence();
+  }
+  async function fillEvReqSelect(selectedId){
+    const fw = $("ef_framework").value;
+    if (!fw) { fillSelectPairs($("ef_requirement"), [], true, ""); return; }
+    const reqs = await api(`/api/frameworks/${fw}/requirements`).catch(()=>[]);
+    fillSelectPairs($("ef_requirement"), reqs.map(r=>({value:r.id,label:r.code+" — "+r.title})), true, selectedId||"");
+  }
+  async function loadEvidence(){
+    cache.evidence = await api("/api/evidence").catch(()=>[]);
+    const canEdit = can("evidence","modificateur");
+    $("evCount").textContent = cache.evidence.length;
+    $("evBody").innerHTML = cache.evidence.length ? cache.evidence.map(e=>`
+      <tr>
+        <td style="min-width:160px"><b>${esc(e.name)}</b>${e.description?`<div class="sm muted">${esc(e.description)}</div>`:""}</td>
+        <td class="muted">${esc(e.evidenceType||"—")}</td>
+        <td class="muted">${fmtDate(e.collectedAt)}</td>
+        <td class="muted">${fmtDate(e.expiresAt)}</td>
+        <td>${e.control?`<span class="tag">${esc(e.control.name)}</span>`:'<span class="muted sm">—</span>'}</td>
+        <td>${e.requirement?`<span class="tag" title="${esc(e.requirement.framework)}">${esc(e.requirement.code)}</span>`:'<span class="muted sm">—</span>'}</td>
+        <td>${e.hasFile?`<a href="#" onclick="dlFile('/api/evidence/${e.id}/file',${jsArg(e.fileName||"preuve")});return false">${esc(e.fileName||"fichier")}</a>`:'<span class="muted sm">—</span>'}</td>
+        <td style="white-space:nowrap">${canEdit?`<button class="ghost sm2" onclick="editEvidence('${e.id}')">Modifier</button> <button class="del" onclick="delEvidence('${e.id}')">×</button>`:""}</td>
+      </tr>`).join("") : `<tr><td colspan="8" class="muted">Aucune preuve.</td></tr>`;
+  }
+  function resetEvForm(){ ed.evidence=null; $("evFormTitle").textContent="Nouvelle preuve"; $("evCancel").classList.add("hidden");
+    $("ef_name").value=$("ef_desc").value=$("ef_expires").value=""; $("ef_type").value=""; if(!$("ef_control").disabled)$("ef_control").value="";
+    if(!$("ef_framework").disabled)$("ef_framework").value=""; fillSelectPairs($("ef_requirement"), [], true, "");
+    $("ef_file").value=""; $("ef_msg").textContent=""; }
+  async function editEvidence(id){
+    const e = cache.evidence.find(x=>x.id===id); if(!e) return;
+    ed.evidence=id; $("evFormTitle").textContent="Modifier : "+e.name; $("evCancel").classList.remove("hidden");
+    $("ef_name").value=e.name; $("ef_type").value=e.evidenceType||""; $("ef_desc").value=e.description||""; $("ef_expires").value=dayValue(e.expiresAt);
+    if(!$("ef_control").disabled) $("ef_control").value = e.control ? e.control.id : "";
+    if(!$("ef_framework").disabled){
+      $("ef_framework").value = e.requirement ? (e.requirement.frameworkId || "") : "";
+      await fillEvReqSelect(e.requirement ? e.requirement.id : "");
+    }
+    $("evFormCard").scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+  async function saveEvidence(){
+    const fd = new FormData();
+    fd.append("name", $("ef_name").value);
+    fd.append("expiresAt", $("ef_expires").value);
+    fd.append("evidenceType", $("ef_type").value);
+    fd.append("description", $("ef_desc").value);
+    if(!$("ef_control").disabled) fd.append("controlId", $("ef_control").value);
+    if(!$("ef_framework").disabled) fd.append("requirementId", $("ef_requirement").value);
+    if ($("ef_file").files[0]) fd.append("file", $("ef_file").files[0]);
+    try {
+      if (ed.evidence) await apiForm("/api/evidence/"+ed.evidence, fd, "PATCH");
+      else await apiForm("/api/evidence", fd, "POST");
+      resetEvForm(); await loadEvidence();
+    } catch(e){ $("ef_msg").textContent=e.message; $("ef_msg").className="msg err"; }
+  }
+  async function delEvidence(id){ if(!confirm("Supprimer cette preuve (et son fichier) ?"))return; await api("/api/evidence/"+id,{method:"DELETE"}).catch(e=>alert(e.message)); loadEvidence(); }
+
+  /* ==================== Documents ==================== */
+  async function enterDocuments(){
+    gate("view-documents", "documents");
+    fillSelect($("df_type"), refs.doc_type ? refs.doc_type.map(x=>x.value) : [], true, "");
+    await loadDocuments();
+  }
+  async function loadDocuments(){
+    await ensureDocuments(true);
+    const canEdit = can("documents","modificateur");
+    $("docCount").textContent = cache.documents.length;
+    $("docBody").innerHTML = cache.documents.length ? cache.documents.map(d=>`
+      <tr>
+        <td style="min-width:180px"><b>${esc(d.title)}</b>${d.description?`<div class="sm muted">${esc(d.description)}</div>`:""}${d.owner?`<div class="sm muted">Resp. : ${esc(d.owner)}</div>`:""}</td>
+        <td class="muted">${esc(d.docType||"—")}</td>
+        <td class="muted">${esc(d.version)}</td>
+        <td class="muted">${esc(d.status)}</td>
+        <td class="muted">${fmtDate(d.reviewDate)}</td>
+        <td>${d.requirements.map(r=>`<span class="tag" title="${esc(r.framework)}">${esc(r.code)}</span>`).join("")||'<span class="muted sm">—</span>'}</td>
+        <td>${d.hasFile?`<a href="#" onclick="dlFile('/api/documents/${d.id}/file',${jsArg(d.fileName||"document")});return false">${esc(d.fileName||"fichier")}</a>`:'<span class="muted sm">—</span>'}</td>
+        <td style="white-space:nowrap">${canEdit?`<button class="ghost sm2" onclick="editDocument('${d.id}')">Modifier</button> <button class="del" onclick="delDocument('${d.id}')">×</button>`:""}</td>
+      </tr>`).join("") : `<tr><td colspan="8" class="muted">Aucun document.</td></tr>`;
+  }
+  function resetDocForm(){ ed.document=null; $("docFormTitle").textContent="Nouveau document"; $("docCancel").classList.add("hidden");
+    $("df_title").value=$("df_owner").value=$("df_desc").value=""; $("df_type").value=""; $("df_version").value="";
+    $("df_status").value="Brouillon"; $("df_review").value=""; $("df_file").value=""; $("df_msg").textContent=""; }
+  function editDocument(id){
+    const d = cache.documents.find(x=>x.id===id); if(!d) return;
+    ed.document=id; $("docFormTitle").textContent="Modifier : "+d.title; $("docCancel").classList.remove("hidden");
+    $("df_title").value=d.title; $("df_type").value=d.docType||""; $("df_version").value=d.version;
+    $("df_status").value=d.status; $("df_review").value=dayValue(d.reviewDate); $("df_owner").value=d.owner||""; $("df_desc").value=d.description||"";
+    $("docFormCard").scrollIntoView({behavior:"smooth", block:"nearest"});
+  }
+  async function saveDocument(){
+    const fd = new FormData();
+    fd.append("title", $("df_title").value);
+    fd.append("docType", $("df_type").value);
+    fd.append("version", $("df_version").value || "1.0");
+    fd.append("status", $("df_status").value);
+    fd.append("owner", $("df_owner").value);
+    fd.append("reviewDate", $("df_review").value);
+    fd.append("description", $("df_desc").value);
+    if ($("df_file").files[0]) fd.append("file", $("df_file").files[0]);
+    try {
+      if (ed.document) await apiForm("/api/documents/"+ed.document, fd, "PATCH");
+      else await apiForm("/api/documents", fd, "POST");
+      resetDocForm(); await loadDocuments();
+    } catch(e){ $("df_msg").textContent=e.message; $("df_msg").className="msg err"; }
+  }
+  async function delDocument(id){ if(!confirm("Supprimer ce document (et son fichier) ?"))return; await api("/api/documents/"+id,{method:"DELETE"}).catch(e=>alert(e.message)); loadDocuments(); }
+
+  /* ==================== Sensibilisation (GoPhish) ==================== */
+  function enterPhishing(){
+    const isPhAdmin = can("phishing","admin");
+    $("gophishConfig").classList.toggle("hidden", !isPhAdmin);
+    if (isPhAdmin) loadGophishConfig();
+    loadCampaigns();
+  }
+  async function loadGophishConfig(){
+    try { const c = await api("/api/integrations/gophish/config"); $("gp_url").value = c.url || ""; $("gp_insecure").checked = !!c.insecure; } catch {}
+  }
+  async function saveGophish(){
+    try {
+      await api("/api/integrations/gophish/config", { method:"PUT", body: JSON.stringify({ url:$("gp_url").value, apiKey:$("gp_key").value, insecure:$("gp_insecure").checked }) });
+      $("gp_key").value=""; $("gp_msg").textContent="Configuration enregistrée."; $("gp_msg").className="sm ok"; loadCampaigns();
+    } catch(e){ $("gp_msg").textContent=e.message; $("gp_msg").className="sm err"; }
+  }
+  async function testGophish(){
+    $("gp_msg").textContent="Test…"; $("gp_msg").className="sm muted";
+    try { await api("/api/integrations/gophish/test", { method:"POST" }); $("gp_msg").textContent="Connexion réussie."; $("gp_msg").className="sm ok"; }
+    catch(e){ $("gp_msg").textContent="Échec : "+e.message; $("gp_msg").className="sm err"; }
+  }
+  async function loadCampaigns(){
+    try {
+      const list = await api("/api/integrations/gophish/campaigns");
+      const pct=(n,t)=> t? Math.round(100*n/t)+"%":"—";
+      $("campaignsBody").innerHTML = list.length ? list.map(c=>{
+        const s=c.stats||{}; const d=c.launch_date?new Date(c.launch_date).toLocaleDateString():"—";
+        return `<tr><td><b>${esc(c.name)}</b><div class="sm muted">${esc(c.status||"")}</div></td><td class="muted">${d}</td><td>${s.total||0}</td><td>${s.sent||0}</td><td>${s.opened||0} <span class="sm muted">${pct(s.opened,s.total)}</span></td><td>${s.clicked||0} <span class="sm muted">${pct(s.clicked,s.total)}</span></td><td style="color:${s.submitted_data?"var(--danger)":"inherit"}">${s.submitted_data||0} <span class="sm muted">${pct(s.submitted_data,s.total)}</span></td></tr>`;
+      }).join("") : `<tr><td colspan="7" class="muted">Aucune campagne (ou intégration non configurée).</td></tr>`;
+    } catch(e){ $("campaignsBody").innerHTML = `<tr><td colspan="7" class="err">${esc(e.message)}</td></tr>`; }
+  }
+
+  /* ==================== Signalements ==================== */
+  async function loadSignalements(){
+    try {
+      const items = await api("/api/signalements");
+      const canEdit = can("signalements","modificateur");
+      $("sigBody").innerHTML = items.length ? items.map(s=>{
+        const d = fmtDateTime(s.createdAt);
+        const who = s.anonymous ? '<span class="muted">Anonyme</span>' : `${esc(s.name||"—")}${s.email?`<div class="sm muted">${esc(s.email)}</div>`:""}`;
+        const statut = canEdit
+          ? `<select class="inline" onchange="setSigStatus('${s.id}', this.value)"><option ${s.status==="Nouveau"?"selected":""}>Nouveau</option><option ${s.status==="Traité"?"selected":""}>Traité</option></select>`
+          : `<span class="pill">${esc(s.status)}</span>`;
+        return `<tr><td class="muted" style="white-space:nowrap">${d}</td><td>${who}</td><td>${esc(s.question)}</td><td>${statut}</td></tr>`;
+      }).join("") : `<tr><td colspan="4" class="muted">Aucun signalement.</td></tr>`;
+    } catch(e){ $("sigBody").innerHTML = `<tr><td colspan="4" class="err">${esc(e.message)}</td></tr>`; }
+  }
+  async function setSigStatus(id, status){ try{ await api("/api/signalements/"+id, { method:"PATCH", body: JSON.stringify({ status }) }); }catch(e){ alert(e.message); loadSignalements(); } }
+
+  /* ==================== Mon compte ==================== */
+  function renderAccount(){
+    $("m_name").textContent = me.displayName; $("m_email").textContent = me.email;
+    $("m_desc").textContent = me.description || "—";
+    $("m_provider").textContent = me.provider === "ldap" ? "Active Directory (LDAPS)" : "Compte local";
+    $("m_admin").textContent = isAdmin ? "Oui" : "Non";
+    $("meProvider").textContent = me.provider === "ldap" ? "Active Directory" : "Local";
+    $("myModsGrid").innerHTML = modules.length
+      ? modules.map(m=>`<div class="modcard"><div class="cat">${esc(m.category||"")}</div><b>${esc(m.label)}</b><span class="pill">${LVL_LABEL[m.level]||esc(m.level)}</span></div>`).join("")
+      : `<div class="notice">Aucun module attribué.</div>`;
+  }
+
+  /* ==================== Administration ==================== */
+  function enterAdmin(){ loadManage(); loadUsers(); initRefChips(); loadRef(); loadMail(); loadAudit(); loadReminders(); }
+
+  async function loadManage(){
+    allModules = await api("/api/modules/manage").catch(()=>[]);
+    $("modAdminList").innerHTML = allModules.map(m=>`
+      <div class="modrow">
+        <div class="grow"><b>${esc(m.label)}</b><small>${esc(m.category||"")}${m.description?" — "+esc(m.description):""}</small></div>
+        <label class="switch"><input type="checkbox" ${m.enabled?"checked":""} onchange="toggleModule('${m.key}', this.checked)"><span class="slider"></span></label>
+      </div>`).join("");
+  }
+  async function toggleModule(key, enabled){
+    try {
+      await api("/api/modules/"+key, { method:"PATCH", body: JSON.stringify({ enabled }) });
+      loadManage();
+      modules = await api("/api/modules").catch(()=>modules);
+      buildNav();
+      document.querySelectorAll(".navitem").forEach(b => b.classList.toggle("on", b.dataset.view === currentView));
+    } catch(e){ alert(e.message); loadManage(); }
+  }
+
+  async function loadUsers(){
+    usersCache = await api("/api/users").catch(()=>[]);
+    $("userCount").textContent = usersCache.length;
+    $("usersBody").innerHTML = usersCache.map(u => `
+      <tr>
+        <td><div style="display:flex;align-items:center;gap:9px"><span class="avatar" style="width:26px;height:26px;font-size:13px">${esc(initials(u.displayName))}</span><div><div>${esc(u.displayName)}</div>${u.description?`<div class="sm muted">${esc(u.description)}</div>`:""}</div></div></td>
+        <td class="muted">${esc(u.email)}</td>
+        <td class="muted">${u.provider==="ldap"?"AD":"Local"}</td>
+        <td><button class="badge" style="color:${u.status==="Actif"?"var(--success)":"var(--muted)"};border-color:${u.status==="Actif"?"var(--success)":"var(--border)"}" onclick="toggleStatus('${u.id}')">${esc(u.status)}</button></td>
+        <td>${u.isAdmin?'<span class="pill">Admin</span>':'<span class="muted sm">—</span>'}</td>
+        <td style="white-space:nowrap"><button class="ghost sm2" onclick="editUser('${u.id}')">Modifier</button> <button class="ghost sm2" onclick="editPerms('${u.id}')">Droits</button> <button class="del" title="Supprimer" onclick="delUser('${u.id}')">×</button></td>
+      </tr>`).join("");
+  }
+  async function addUser(){
+    try { await api("/api/users", { method:"POST", body: JSON.stringify({ firstName:$("nu_first").value, lastName:$("nu_last").value, email:$("nu_email").value, description:$("nu_desc").value, password:$("nu_pwd").value }) });
+      $("nu_first").value=$("nu_last").value=$("nu_email").value=$("nu_desc").value=$("nu_pwd").value=""; loadUsers();
+    } catch(e){ alert(e.message); }
+  }
+  async function toggleStatus(id){ try{ await api(`/api/users/${id}/status`, { method:"PATCH" }); loadUsers(); }catch(e){ alert(e.message); } }
+  async function delUser(id){ if(!confirm("Supprimer cet utilisateur ?"))return; try{ await api(`/api/users/${id}`, { method:"DELETE" }); if(editingUserId===id) closePerms(); if(editingIdUser===id) closeId(); loadUsers(); }catch(e){ alert(e.message); } }
+
+  function levelSelect(key, current){
+    return `<select class="inline" data-key="${key}">${LVL_OPTS.map(([v,l])=>`<option value="${v}" ${v===(current||"")?"selected":""}>${l}</option>`).join("")}</select>`;
+  }
+  async function editPerms(id){
+    editingUserId = id;
+    const u = usersCache.find(x=>x.id===id);
+    $("pe_user").textContent = u ? u.displayName : "";
+    const current = {};
+    try { (await api(`/api/users/${id}/permissions`)).forEach(p=>{ current[p.moduleKey]=p.level; }); } catch {}
+    if (!allModules.length) await loadManage();
+    $("pe_list").innerHTML = allModules.map(m=>`
+      <div class="modrow"><div class="grow"><b>${esc(m.label)}</b><small>${esc(m.category||"")}</small></div>${levelSelect(m.key, current[m.key])}</div>`).join("");
+    $("pe_msg").textContent = "";
+    $("permEditor").classList.remove("hidden");
+    $("permEditor").scrollIntoView({ behavior:"smooth", block:"nearest" });
+  }
+  function closePerms(){ editingUserId=null; $("permEditor").classList.add("hidden"); }
+  async function savePerms(){
+    if(!editingUserId) return;
+    const permissions = [];
+    $("pe_list").querySelectorAll("select[data-key]").forEach(s=>{ if(s.value) permissions.push({ moduleKey:s.dataset.key, level:s.value }); });
+    try {
+      await api(`/api/users/${editingUserId}/permissions`, { method:"PUT", body: JSON.stringify({ permissions }) });
+      $("pe_msg").textContent="Droits enregistrés."; $("pe_msg").className="sm ok";
+      loadUsers();
+      if (editingUserId === me.id){
+        me = await api("/api/auth/me");
+        perms = me.permissions || {}; isAdmin = !!me.isAdmin;
+        modules = await api("/api/modules").catch(()=>[]);
+        buildNav();
+        document.querySelectorAll(".navitem").forEach(b => b.classList.toggle("on", b.dataset.view === currentView));
+      }
+    } catch(e){ $("pe_msg").textContent=e.message; $("pe_msg").className="sm err"; }
+  }
+
+  function editUser(id){
+    const u = usersCache.find(x=>x.id===id); if(!u) return;
+    editingIdUser = id;
+    $("ie_title").textContent = u.displayName;
+    $("ie_first").value = u.firstName || ""; $("ie_last").value = u.lastName || "";
+    $("ie_email").value = u.email || ""; $("ie_desc").value = u.description || "";
+    $("ie_msg").textContent = "";
+    $("idEditor").classList.remove("hidden");
+    $("idEditor").scrollIntoView({ behavior:"smooth", block:"nearest" });
+  }
+  function closeId(){ editingIdUser=null; $("idEditor").classList.add("hidden"); }
+  async function saveId(){
+    if(!editingIdUser) return;
+    try {
+      await api(`/api/users/${editingIdUser}`, { method:"PATCH", body: JSON.stringify({ firstName:$("ie_first").value, lastName:$("ie_last").value, email:$("ie_email").value, description:$("ie_desc").value }) });
+      $("ie_msg").textContent="Enregistré."; $("ie_msg").className="sm ok";
+      loadUsers();
+      if (editingIdUser === me.id){ me = await api("/api/auth/me"); $("meName").textContent = me.displayName; $("meAvatar").textContent = initials(me.displayName); }
+    } catch(e){ $("ie_msg").textContent=e.message; $("ie_msg").className="sm err"; }
+  }
+
+  function initRefChips(){ $("refChips").innerHTML = REF_CATS.map(([k,l])=>`<button class="chip ${k===currentCat?"on":""}" onclick="selectCat('${k}')">${l}</button>`).join(""); }
+  function selectCat(k){ currentCat=k; initRefChips(); loadRef(); }
+  async function loadRef(){
+    const items = await api("/api/reference/"+currentCat).catch(()=>[]);
+    $("refBody").innerHTML = items.length ? items.map(i=>`<tr><td>${esc(i.value)}</td><td style="text-align:right"><button class="del" onclick="delRef('${i.id}')">×</button></td></tr>`).join("") : `<tr><td class="muted">Aucune valeur.</td><td></td></tr>`;
+  }
+  async function addRef(){
+    try { await api("/api/reference", { method:"POST", body: JSON.stringify({ category: currentCat, value: $("nr_val").value }) });
+      $("nr_val").value=""; refs = await api("/api/reference").catch(()=>refs); loadRef(); }
+    catch(e){ alert(e.message); }
+  }
+  async function delRef(id){ await api("/api/reference/"+id, { method:"DELETE" }).catch(()=>{}); refs = await api("/api/reference").catch(()=>refs); loadRef(); }
+
+  async function loadMail(){
+    try {
+      const c = await api("/api/settings/mail");
+      $("mc_host").value = c.host || ""; $("mc_port").value = c.port || 587; $("mc_secure").checked = !!c.secure;
+      $("mc_user").value = c.user || ""; $("mc_from").value = c.from || ""; $("mc_notify").value = c.notify || "";
+      $("mc_pass").placeholder = c.hasPassword ? "(défini — laisser vide = conserver)" : "(aucun)";
+      if (!$("mc_test").value) $("mc_test").value = me.email || "";
+      $("mailState").textContent = c.configured ? "Configuré" : "Non configuré";
+    } catch {}
+  }
+  async function saveMail(){
+    try {
+      await api("/api/settings/mail", { method:"PUT", body: JSON.stringify({
+        host:$("mc_host").value, port:$("mc_port").value, secure:$("mc_secure").checked,
+        user:$("mc_user").value, pass:$("mc_pass").value, from:$("mc_from").value, notify:$("mc_notify").value }) });
+      $("mc_pass").value=""; $("mc_msg").textContent="Configuration enregistrée."; $("mc_msg").className="msg ok"; loadMail();
+    } catch(e){ $("mc_msg").textContent=e.message; $("mc_msg").className="msg err"; }
+  }
+  async function testMail(){
+    $("mc_msg").textContent="Envoi du test…"; $("mc_msg").className="msg muted";
+    try { const r = await api("/api/settings/mail/test", { method:"POST", body: JSON.stringify({ to:$("mc_test").value || undefined }) });
+      $("mc_msg").textContent="E-mail de test envoyé à "+r.to+"."; $("mc_msg").className="msg ok";
+    } catch(e){ $("mc_msg").textContent="Échec : "+e.message; $("mc_msg").className="msg err"; }
+  }
+
+  async function loadAudit(){
+    const q = $("auditQ").value.trim();
+    try {
+      const items = await api("/api/audit" + (q ? "?q=" + encodeURIComponent(q) : ""));
+      $("auditBody").innerHTML = items.length ? items.map(l=>{
+        const det = l.details ? esc(l.details.length > 90 ? l.details.slice(0,90) + "…" : l.details) : "";
+        return `<tr><td class="muted" style="white-space:nowrap">${fmtDateTime(l.ts)}</td><td>${esc(l.userEmail||"—")}</td><td><b>${esc(l.action)}</b></td><td class="muted">${esc(l.entity||"")}${l.entityId?` <span class="sm">${esc(l.entityId)}</span>`:""}</td><td class="muted sm" title="${esc(l.details||"")}">${det}</td><td class="muted sm">${esc(l.ip||"")}</td></tr>`;
+      }).join("") : `<tr><td colspan="6" class="muted">Aucune entrée.</td></tr>`;
+    } catch(e){ $("auditBody").innerHTML = `<tr><td colspan="6" class="err">${esc(e.message)}</td></tr>`; }
+  }
+
+  /* ==================== Démarrage ==================== */
+  async function init(){
+    let saved = null; try { saved = localStorage.getItem("cg_theme"); } catch {}
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    applyTheme(saved || (prefersDark ? "dark" : "light"));
+    try {
+      const cfg = await fetch("/api/config").then(r=>r.json());
+      if (cfg.orgName){ $("brandName").textContent=cfg.orgName; $("brandName2").textContent=cfg.orgName;
+        const ini = initials(cfg.orgName); $("logoInit").textContent=ini; $("logoApp").textContent=ini; }
+      $("provSeg").classList.toggle("hidden", !cfg.ldapEnabled);
+    } catch {}
+    if (token) { try { me = await api("/api/auth/me"); await showApp(); } catch { logout(); } }
+  }
+</script>
+<div id="modalRoot"></div>
+<script src="/grc.js"></script>
+<script>setupSearch(); init();</script>
+</body>
+</html>

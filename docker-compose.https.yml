@@ -1,0 +1,30 @@
+# Variante HTTPS automatique (Caddy + Let's Encrypt), à utiliser AVEC docker-compose.yml :
+#   docker compose -f docker-compose.yml -f docker-compose.https.yml up -d --build
+# Prérequis : DOMAIN défini dans .env et un enregistrement DNS A pointant vers ce serveur.
+
+services:
+  backend:
+    environment:
+      TRUST_PROXY: "true"
+    # Le back-end n'est plus publié directement : Caddy le sert en HTTPS.
+    ports: !reset []
+
+  caddy:
+    image: caddy:alpine
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN}
+      TLS_EMAIL: ${SEED_ADMIN_EMAIL}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+
+volumes:
+  caddy_data:
+  caddy_config:

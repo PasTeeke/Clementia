@@ -1,0 +1,339 @@
+// Schéma de données — Clementia
+// Droits par module : chaque utilisateur a, pour chaque module, un niveau
+// viewer (lecture) / modificateur (édition) / admin. Absence = aucun accès.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  firstName    String?      // prénom (saisi ou récupéré de l'AD : givenName)
+  lastName     String?      // nom (saisi ou récupéré de l'AD : sn)
+  displayName  String       // "Prénom Nom" (calculé ou displayName/cn de l'AD)
+  description  String?       // fonction / service / note libre
+  provider     String       @default("local") // local | ldap
+  passwordHash String?
+  status       String       @default("Actif") // Actif | Suspendu
+  lastLogin    DateTime?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  permissions  Permission[]
+  actions      Action[]     // actions du plan d'action dont il est responsable
+}
+
+// Droit d'un utilisateur sur un module. Une ligne = un accès accordé.
+model Permission {
+  id        String @id @default(cuid())
+  userId    String
+  moduleKey String
+  level     String // viewer | modificateur | admin
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, moduleKey])
+  @@index([userId])
+}
+
+// Modules activables/désactivables (gérés par un admin du module "administration").
+model Module {
+  key         String  @id
+  label       String
+  description String?
+  category    String?
+  enabled     Boolean @default(true)
+  sortOrder   Int     @default(0)
+}
+
+// Paramètres clé/valeur (config des intégrations comme GoPhish).
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// Signalement / question — déposé publiquement (avec ou sans login), éventuellement anonyme.
+// Notifie par e-mail les administrateurs (admin du module "administration").
+model Signalement {
+  id        String   @id @default(cuid())
+  anonymous Boolean  @default(true)
+  name      String?  // renseigné si l'auteur n'est pas anonyme
+  email     String?  // facultatif, pour être recontacté
+  question  String
+  status    String   @default("Nouveau") // Nouveau | Traité
+  createdAt DateTime @default(now())
+}
+
+// ============================================================
+//  Modules métier (GRC) — entités interconnectées
+// ============================================================
+
+// Cartographie du SI : actif (application, donnée, service, réseau…)
+model Asset {
+  id          String      @id @default(cuid())
+  name        String
+  category    String?     // valeur du référentiel asset_category
+  criticality Int         @default(2) // 1 (faible) à 4 (critique)
+  owner       String?     // propriétaire / responsable métier
+  confidentiality Int?    // besoins de sécurité, 1 (faible) à 4 (critique)
+  integrity       Int?
+  availability    Int?
+  traceability    Int?
+  description String?
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  outgoing    AssetLink[] @relation("linkFrom") // dépend de…
+  incoming    AssetLink[] @relation("linkTo")   // …est requis par
+  risks       RiskAsset[]
+}
+
+// Dépendance orientée entre deux actifs (A dépend de B)
+model AssetLink {
+  id     String  @id @default(cuid())
+  fromId String
+  toId   String
+  note   String?
+  from   Asset   @relation("linkFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to     Asset   @relation("linkTo", fields: [toId], references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId])
+}
+
+// Analyse de risque (EBIOS RM simplifié)
+model Risk {
+  id          String        @id @default(cuid())
+  title       String
+  source      String?       // référentiel risk_source
+  description String?       // scénario / événement redouté
+  initialLikelihood Int?    // niveau brut, avant toute mesure
+  initialImpact     Int?
+  likelihood  Int           @default(2) // vraisemblance actuelle 1-4
+  impact      Int           @default(2) // gravité actuelle 1-4
+  targetLikelihood  Int?    // niveau résiduel visé après traitement
+  targetImpact      Int?
+  acceptedBy    String?     // qui accepte le risque, pourquoi, jusqu'à quand
+  acceptanceNote String?
+  acceptedUntil DateTime?
+  reviewDate    DateTime?
+  treatment   String?       // référentiel treatment
+  status      String        @default("Ouvert") // Ouvert | Traité | Accepté | Clos
+  owner       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  assets      RiskAsset[]
+  controls    RiskControl[]
+  actions     Action[]
+}
+
+model RiskAsset {
+  riskId  String
+  assetId String
+  risk    Risk  @relation(fields: [riskId], references: [id], onDelete: Cascade)
+  asset   Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@id([riskId, assetId])
+}
+
+// Mesure de sécurité réutilisable (contrôle)
+model Control {
+  id           String               @id @default(cuid())
+  name         String
+  category     String?              // référentiel control_category
+  theme        String?              // thème de la bibliothèque : relie la mesure aux exigences de même thème
+  description  String?
+  status       String               @default("À l'étude") // À l'étude | Planifiée | En place | Non applicable
+  owner        String?
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+  risks        RiskControl[]
+  requirements RequirementControl[]
+  evidences    Evidence[]
+  actions      Action[]
+}
+
+model RiskControl {
+  riskId    String
+  controlId String
+  risk      Risk    @relation(fields: [riskId], references: [id], onDelete: Cascade)
+  control   Control @relation(fields: [controlId], references: [id], onDelete: Cascade)
+
+  @@id([riskId, controlId])
+}
+
+// Plan d'action : tâche concrète, optionnellement liée à un risque et/ou une mesure
+model Action {
+  id          String    @id @default(cuid())
+  title       String
+  description String?
+  status      String    @default("À faire") // À faire | En cours | Terminée
+  priority    String    @default("Moyenne") // Basse | Moyenne | Haute
+  dueDate     DateTime?
+  ownerId     String?
+  riskId      String?
+  controlId   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  owner       User?     @relation(fields: [ownerId], references: [id], onDelete: SetNull)
+  risk        Risk?     @relation(fields: [riskId], references: [id], onDelete: SetNull)
+  control     Control?  @relation(fields: [controlId], references: [id], onDelete: SetNull)
+}
+
+// Référentiel de conformité (ISO 27001, NIS2, guide d'hygiène ANSSI…)
+model Framework {
+  id           String        @id @default(cuid())
+  name         String
+  version      String?
+  description  String?
+  libraryKey   String?       // référentiel venu de la bibliothèque
+  notice       String?       // source et licence
+  createdAt    DateTime      @default(now())
+  requirements Requirement[]
+  audits       Audit[]
+}
+
+// Exigence d'un référentiel + son évaluation
+model Requirement {
+  id          String               @id @default(cuid())
+  frameworkId String
+  code        String               // ex. A.5.1
+  title       String
+  description String?
+  sortOrder   Int                  @default(0)
+  status      String               @default("Non évalué") // Non évalué | Conforme | Partiellement conforme | Non conforme | Non applicable
+  comment     String?
+  theme       String?
+  maturity    Int?                 // 0 à 5
+  auditItems  AuditItem[]
+  framework   Framework            @relation(fields: [frameworkId], references: [id], onDelete: Cascade)
+  controls    RequirementControl[]
+  documents   RequirementDocument[]
+  evidences   Evidence[]
+}
+
+model RequirementControl {
+  requirementId String
+  controlId     String
+  requirement   Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  control       Control     @relation(fields: [controlId], references: [id], onDelete: Cascade)
+
+  @@id([requirementId, controlId])
+}
+
+model RequirementDocument {
+  requirementId String
+  documentId    String
+  requirement   Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+  document      Document    @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@id([requirementId, documentId])
+}
+
+// Document (GED) : procédure, politique, dérogation… avec fichier joint
+model Document {
+  id           String                @id @default(cuid())
+  title        String
+  docType      String?               // référentiel doc_type
+  version      String                @default("1.0")
+  status       String                @default("Brouillon") // Brouillon | Validé | Obsolète
+  owner        String?
+  reviewDate   DateTime?
+  description  String?
+  fileName     String?               // nom d'origine
+  filePath     String?               // nom de stockage (généré)
+  fileSize     Int?
+  mimeType     String?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  requirements RequirementDocument[]
+}
+
+// Preuve : élément attestant une mesure ou une exigence, avec fichier joint
+model Evidence {
+  id            String       @id @default(cuid())
+  name          String
+  evidenceType  String?      // référentiel evidence_type
+  description   String?
+  collectedAt   DateTime     @default(now())
+  expiresAt     DateTime?
+  fileName      String?
+  filePath      String?
+  fileSize      Int?
+  mimeType      String?
+  controlId     String?
+  requirementId String?
+  control       Control?     @relation(fields: [controlId], references: [id], onDelete: SetNull)
+  requirement   Requirement? @relation(fields: [requirementId], references: [id], onDelete: SetNull)
+}
+
+// Audit d'un référentiel sur un périmètre, à une date donnée
+model Audit {
+  id          String      @id @default(cuid())
+  name        String
+  scope       String?
+  auditor     String?
+  status      String      @default("En cours") // En cours | Terminé
+  startDate   DateTime    @default(now())
+  dueDate     DateTime?
+  closedAt    DateTime?
+  frameworkId String
+  framework   Framework   @relation(fields: [frameworkId], references: [id], onDelete: Cascade)
+  items       AuditItem[]
+}
+
+model AuditItem {
+  auditId       String
+  requirementId String
+  status        String      @default("Non évalué")
+  maturity      Int?
+  comment       String?
+  audit         Audit       @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  requirement   Requirement @relation(fields: [requirementId], references: [id], onDelete: Cascade)
+
+  @@id([auditId, requirementId])
+}
+
+// Fiche d'un registre (incident, fournisseur, traitement RGPD…). Les champs propres
+// à chaque registre sont décrits dans src/registers.js et rangés dans "data".
+model Record {
+  id        String    @id @default(cuid())
+  kind      String
+  ref       String    // INC-001
+  title     String
+  status    String
+  owner     String?
+  dueDate   DateTime?
+  data      Json      @default("{}")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([kind, ref])
+}
+
+// Journal d'audit (traçabilité) — consultation réservée aux administrateurs
+model AuditLog {
+  id        String   @id @default(cuid())
+  ts        DateTime @default(now())
+  userEmail String?
+  action    String   // ex. risk.create, user.permissions, login.failed
+  entity    String?
+  entityId  String?
+  details   String?  // JSON compact
+  ip        String?
+
+  @@index([ts])
+}
+
+model ReferenceItem {
+  id        String   @id @default(cuid())
+  category  String
+  value     String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([category, value], name: "category_value")
+}
