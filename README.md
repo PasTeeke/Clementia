@@ -4,7 +4,31 @@ Clementia suit la gouvernance, les risques et la conformité (GRC) d'une organis
 
 ![Tableau de bord : chiffres, échéances des 30 jours et matrice des risques](docs/images/clementia-tableau.jpg)
 
-Sommaire : [Fonctions](#fonctions) · [Installer](#installer) · [Premiers pas](#premiers-pas) · [Utiliser](#utiliser) · [Ouvrir l'accès](#ouvrir-laccès) · [Configurer](#configurer) · [Droits](#comptes-et-droits) · [Sauvegarder](#sauvegarder-et-restaurer) · [Mettre à jour](#mettre-à-jour) · [Dépannage](#dépannage) · [Sécurité](#sécurité-et-limites)
+## Sommaire
+
+- [Fonctions](#fonctions)
+- [Cas d'usage](#cas-dusage)
+- [Comment ça marche](#comment-ça-marche)
+- [Installer](#installer)
+- [Premiers pas](#premiers-pas)
+- [Utiliser](#utiliser)
+- [Visite guidée](#visite-guidée)
+- [Ouvrir l'accès](#ouvrir-laccès)
+- [Configurer](#configurer)
+- [Comptes et droits](#comptes-et-droits)
+- [Sauvegarder et restaurer](#sauvegarder-et-restaurer)
+- [Mettre à jour](#mettre-à-jour)
+- [Arrêter ou désinstaller](#arrêter-ou-désinstaller)
+- [API](#api)
+- [Dépannage](#dépannage)
+- [Questions fréquentes](#questions-fréquentes)
+- [Sécurité et limites](#sécurité-et-limites)
+- [Commandes utiles](#commandes-utiles)
+- [Contenu du dépôt](#contenu-du-dépôt)
+- [Glossaire](#glossaire)
+- [Documentation](#documentation)
+- [Travailler sur le code](#travailler-sur-le-code)
+- [Licence](#licence)
 
 ## Fonctions
 
@@ -27,7 +51,7 @@ Sommaire : [Fonctions](#fonctions) · [Installer](#installer) · [Premiers pas](
 | Vie privée (RGPD) | Registre des traitements, demandes de droits (échéance à un mois), violations (échéance à 72 heures) |
 | Fournisseurs | Questionnaire de sécurité noté, contrats, repères DORA |
 | Sensibilisation | Résultats des campagnes GoPhish |
-| Signalements | Formulaire public et anonyme sur `/question` |
+| Signalements | Formulaire public sur `/question`, anonyme ou avec son nom |
 | Administration | Comptes, droits, modules, listes, e-mails, rappels, journal d'audit |
 
 ### Référentiels fournis
@@ -40,7 +64,42 @@ Dans *Conformité*, la bibliothèque ajoute en un clic :
 
 Un court extrait d'ISO/IEC 27001 sert de démonstration. Le texte complet est protégé et n'est pas fourni. Si vous l'avez acheté, collez votre liste avec « Ajouter toute une liste ».
 
-![Référentiels en cours, avec leur avancement et leur maturité](docs/images/clementia-conformite.jpg)
+## Cas d'usage
+
+**Partir de zéro dans une PME.** Ajoutez le guide d'hygiène de l'ANSSI. Évaluez les 42 mesures en une ou deux réunions. Les réponses « Non conforme » deviennent des actions.
+
+**Savoir où vous en êtes de NIS 2.** Ajoutez le résumé NIS 2, reliez-le aux mesures déjà décrites, puis regardez ce qui reste sans réponse. Vérifiez chaque point dans le texte officiel.
+
+**Préparer un audit.** Créez un audit daté sur le périmètre choisi. Rassemblez les preuves, puis imprimez la déclaration d'applicabilité.
+
+**Traiter une fuite de données.** Ouvrez une violation dans *Vie privée*. L'échéance de 72 heures apparaît dans le suivi. Reliez l'incident et les actions.
+
+**Présenter à la direction.** Le rapport réunit les risques élevés, les retards et l'avancement par référentiel.
+
+## Comment ça marche
+
+```mermaid
+flowchart LR
+  A[Actifs] --> R[Risques]
+  M[Mesures] --> R
+  M --> E[Exigences]
+  P[Preuves] --> E
+  D[Documents] --> E
+  E --> T[Référentiels et audits]
+  C[Constats et incidents] --> X[Plan d'action]
+  C --> R
+```
+
+L'idée est de décrire une chose une seule fois. Une mesure, par exemple la sauvegarde quotidienne, réduit des risques et répond à des exigences de plusieurs référentiels.
+
+| Service Compose | Rôle | Port | Données |
+|---|---|---|---|
+| `backend` | Interface, API, rappels | 4000, sur la machine seulement | Volume `uploads_data` : fichiers joints |
+| `db` | Base PostgreSQL 16 | aucun port publié | Volume `db_data` |
+
+### Adresses contactées sur Internet
+
+Aucune en marche normale. Clementia ne sort que vers les services que vous réglez : serveur SMTP, GoPhish, annuaire LDAP. Seule la construction de l'image télécharge des paquets.
 
 ## Installer
 
@@ -102,9 +161,162 @@ La carte « Premiers pas » du tableau de bord suit le même ordre :
 
 **Préparer un comité.** Le rapport de direction et la déclaration d'applicabilité s'impriment en PDF depuis le navigateur.
 
-**Recevoir des signalements.** Donnez l'adresse `/question` à vos collègues. Le formulaire est public et anonyme.
+**Recevoir des signalements.** Donnez l'adresse `/question` à vos collègues. Le formulaire est public, et chacun choisit de donner son nom ou non.
 
 Les liens entre mesures et exigences sont proposés par thème. Relisez-les avant un audit.
+
+### Coter un risque
+
+Le score est le produit de la vraisemblance et de la gravité. Donnez trois niveaux : brut (sans mesure), actuel (avec les mesures en place) et visé (après le plan d'action). L'écart entre actuel et visé justifie les actions.
+
+### Noter la maturité
+
+| Note | Repère proposé |
+|---|---|
+| 0 Inexistant | Rien n'existe |
+| 1 Improvisé | Fait au cas par cas |
+| 2 Reproductible | Fait régulièrement, sans règle écrite |
+| 3 Défini | Écrit et appliqué |
+| 4 Mesuré | Suivi par des contrôles |
+| 5 Optimisé | Amélioré à partir des résultats |
+
+Ces repères sont une aide. Si votre référentiel définit les siens, utilisez-les et notez-le dans un document.
+
+## Visite guidée
+
+Les captures montrent des données fictives.
+
+### Tableau de bord
+
+![Tableau de bord : chiffres, échéances et matrice des risques](docs/images/clementia-tableau.jpg)
+
+Les chiffres du moment, la matrice des risques et les échéances des 30 jours. La carte « Premiers pas » guide une installation neuve.
+
+### Échéances
+
+![Liste des échéances de tous les modules](docs/images/clementia-echeances.jpg)
+
+Toutes les dates au même endroit : actions, revues, incidents, constats, contrats. Les retards sont en rouge. La liste se filtre et s'exporte en CSV.
+
+### Rapport de direction
+
+![Rapport de direction prêt à imprimer](docs/images/clementia-rapport.jpg)
+
+Une synthèse à imprimer en PDF depuis le navigateur.
+
+### Déclaration d'applicabilité
+
+![Déclaration d'applicabilité d'un référentiel](docs/images/clementia-applicabilite.jpg)
+
+Pour chaque exigence : retenue ou non, statut et justification.
+
+### Plan d'action
+
+![Actions avec responsable et échéance](docs/images/clementia-actions.jpg)
+
+Une action a un responsable, une date et un état. Le responsable est prévenu par e-mail si le SMTP est réglé.
+
+### Contrôles périodiques
+
+![Contrôles à refaire régulièrement](docs/images/clementia-periodiques.jpg)
+
+Les tâches qui reviennent : revue des comptes, test de sauvegarde. « Fait » calcule la date suivante.
+
+### Actifs
+
+![Actifs et leur criticité](docs/images/clementia-actifs.jpg)
+
+Serveurs, applications, données, prestataires. Chaque actif a ses besoins de sécurité et ses dépendances.
+
+### Risques
+
+![Registre des risques](docs/images/clementia-risques.jpg)
+
+Vraisemblance et gravité donnent un niveau brut, actuel et visé. Un risque se relie aux actifs touchés et aux mesures qui le réduisent.
+
+### EBIOS RM
+
+![Ateliers EBIOS RM](docs/images/clementia-ebios.jpg)
+
+Les cinq ateliers de la méthode de l'ANSSI. Un scénario retenu devient un risque du registre.
+
+### Constats et vulnérabilités
+
+![Constats et vulnérabilités](docs/images/clementia-constats.jpg)
+
+Ce qu'un audit, un scan ou un collègue a relevé. Un bouton en fait une action ou un risque.
+
+### Incidents
+
+![Fiche d'un incident](docs/images/clementia-incident.jpg)
+
+La fiche garde les faits, les conséquences, les actions menées, les autorités prévenues et les leçons tirées.
+
+### Continuité d'activité
+
+![Activités critiques et exercices](docs/images/clementia-continuite.jpg)
+
+Les activités critiques, leur durée d'interruption admissible (RTO) et la perte de données admise (RPO), puis les exercices.
+
+### Conformité
+
+![Référentiels en cours et leur avancement](docs/images/clementia-conformite.jpg)
+
+L'avancement et la maturité de chaque référentiel. La bibliothèque en ajoute en un clic.
+
+### Exigences
+
+![Exigences d'un référentiel](docs/images/clementia-exigences.jpg)
+
+« Évaluer » ouvre l'exigence : statut, maturité de 0 à 5, commentaire, mesures, documents et preuves.
+
+### Mesures de sécurité
+
+![Mesures de sécurité et leur état](docs/images/clementia-mesures.jpg)
+
+Une mesure sert à plusieurs exigences et à plusieurs risques. Vous la décrivez une seule fois.
+
+### Preuves
+
+![Preuves avec date d'expiration](docs/images/clementia-preuves.jpg)
+
+Fichiers joints, avec une date de fin. Une preuve périmée revient dans les échéances.
+
+### Documents
+
+![Politiques et procédures avec leur date de revue](docs/images/clementia-documents.jpg)
+
+Politiques et procédures, avec une date de revue et les exigences qu'elles couvrent.
+
+### Dérogations
+
+![Dérogations approuvées](docs/images/clementia-derogations.jpg)
+
+Un écart accepté, par qui, pourquoi et jusqu'à quand.
+
+### Vie privée
+
+![Registre des traitements](docs/images/clementia-rgpd.jpg)
+
+Registre des traitements, demandes de droits et violations de données, avec leurs délais légaux.
+
+### Fournisseurs
+
+![Fournisseurs, questionnaire et contrats](docs/images/clementia-fournisseurs.jpg)
+
+Un questionnaire noté par fournisseur, ses contrats et leurs dates de fin.
+
+### Administration
+
+![Comptes et droits par module](docs/images/clementia-administration.jpg)
+
+Comptes, droits, modules, listes de valeurs, e-mails, rappels et journal d'audit.
+
+### Mode sombre
+
+![Le tableau de bord en mode sombre](docs/images/clementia-sombre.jpg)
+
+Le bouton en bas du menu change de thème. Le choix est gardé dans le navigateur.
 
 ## Ouvrir l'accès
 
@@ -287,6 +499,29 @@ docker compose down -v    # tout supprimer, données comprises
 
 La dernière commande est définitive.
 
+## API
+
+L'interface passe par une API JSON que vous pouvez appeler. Les exemples utilisent `curl` et `jq`.
+
+```bash
+JETON=$(curl -s http://localhost:4000/api/auth/login -H 'Content-Type: application/json' \
+  -d '{"username":"vous@exemple.fr","password":"votre mot de passe"}' | jq -r .token)
+
+curl -s http://localhost:4000/api/risks -H "Authorization: Bearer $JETON"
+```
+
+| Requête | Effet |
+|---|---|
+| `GET /api/assets`, `/api/risks`, `/api/actions` | Actifs, risques, actions |
+| `GET /api/frameworks` | Référentiels et avancement |
+| `GET /api/audits` | Audits |
+| `GET /api/records/:kind` | Registres : `incident`, `finding`, `vulnerability`, `third_party`, `contract`, `exception`, `processing`, `rights_request`, `breach`, `bia`, `exercise`, `periodic` |
+| `GET /api/steering/deadlines` | Échéances |
+| `GET /api/steering/report` | Données du rapport de direction |
+| `GET /api/health` | État du serveur, sans jeton |
+
+L'API applique les mêmes droits que l'écran. La référence complète est dans [docs/API.md](docs/API.md).
+
 ## Dépannage
 
 Commencez par le journal :
@@ -320,6 +555,26 @@ docker compose exec backend node -e '
     .finally(() => process.exit())' vous@exemple.fr 'nouveau mot de passe'
 ```
 
+## Questions fréquentes
+
+**Clementia rend-elle conforme ?**
+Non. Elle organise le travail et garde les preuves. La conformité dépend de ce que vous faites, et un organisme extérieur la juge.
+
+**Pourquoi ISO 27001 n'est-elle pas fournie ?**
+Son texte est protégé par le droit d'auteur. Si vous l'avez acheté, collez votre liste d'exigences.
+
+**Puis-je ajouter mon propre référentiel ?**
+Oui : *Conformité*, créez-le, puis « Ajouter toute une liste » avec un code et un titre par ligne.
+
+**Peut-on couper un module inutile ?**
+Oui, dans *Administration → Modules*. Ses données restent et reviennent si vous le rallumez.
+
+**Les signalements sont-ils vraiment anonymes ?**
+La personne choisit : anonyme au départ, ou avec son nom. En anonyme, Clementia n'enregistre ni nom ni adresse e-mail. Un proxy placé devant peut garder les adresses IP dans ses journaux : réglez-le en conséquence.
+
+**Comment exporter les données ?**
+Les longues listes ont un bouton CSV. Pour tout reprendre, l'archive de `backup.sh` contient la base entière.
+
 ## Sécurité et limites
 
 - Clementia n'a pas reçu d'audit de sécurité externe. Elle contient vos faiblesses : gardez-la derrière un VPN ou une liste d'adresses permises. Seule la page `/question` a vocation à être publique.
@@ -328,6 +583,58 @@ docker compose exec backend node -e '
 - Clementia aide à suivre une conformité. Elle ne la certifie pas.
 
 Plus de détails : [docs/SECURITY.md](docs/SECURITY.md).
+
+## Commandes utiles
+
+À lancer depuis le dossier du dépôt.
+
+| Commande | Effet |
+|---|---|
+| `./install.sh` | Crée `.env`, construit les images, démarre et affiche les identifiants |
+| `DOMAIN=clementia.exemple.fr ./install.sh --https` | Pareil, avec un certificat Let's Encrypt |
+| `./install.sh --proxy` | Pareil, derrière un proxy en conteneur |
+| `./backup.sh [dossier]` | Fait une archive de la base, des fichiers et du `.env` |
+| `./restore.sh <archive>` | Remet une archive, après avoir sauvegardé l'état actuel |
+| `./update.sh` | Sauvegarde, installe la nouvelle version, et revient en arrière si elle ne répond pas |
+| `docker compose ps` | État des conteneurs |
+| `docker compose logs -f backend` | Journal en direct, Ctrl+C pour sortir |
+| `docker compose restart backend` | Redémarre sans relire `.env` |
+| `docker compose up -d` | Applique un changement du `.env` |
+| `curl http://localhost:4000/api/health` | Répond quand l'application tourne |
+
+## Contenu du dépôt
+
+| Chemin | Rôle |
+|---|---|
+| `backend/src/` | Code du serveur |
+| `backend/src/registers.js` | Champs des registres : incidents, fournisseurs, traitements… |
+| `backend/prisma/schema.prisma` | Tables de la base |
+| `backend/public/` | Interface web, polices et bibliothèques, servies sans CDN |
+| `docs/` | Guides détaillés |
+| `docker-compose.yml` | Installation de base |
+| `docker-compose.https.yml`, `Caddyfile` | HTTPS automatique avec Caddy |
+| `docker-compose.together.yml` | Installation derrière un proxy en conteneur |
+| `docker-compose.solo.yml` | Montage avec HTTPS en un seul fichier |
+| `.env.example` | Modèle de configuration, à copier en `.env` |
+| `tests/run.sh` | Vérifications lancées aussi par GitHub |
+| `CHANGELOG.md` | Ce qui change à chaque version |
+
+## Glossaire
+
+| Mot | Sens |
+|---|---|
+| BIA | Analyse des conséquences d'une interruption |
+| Dérogation | Écart accepté, pour une durée limitée |
+| DORA | Règlement européen sur la résilience du secteur financier |
+| DPO | Délégué à la protection des données |
+| EBIOS RM | Méthode d'analyse de risque de l'ANSSI |
+| GRC | Gouvernance, risques et conformité |
+| NIS 2 | Directive européenne de cybersécurité |
+| Référentiel | Liste d'exigences à respecter |
+| RPO | Perte de données acceptable, en temps |
+| RSSI | Responsable de la sécurité des systèmes d'information |
+| RTO | Durée d'interruption acceptable |
+| SoA | Déclaration d'applicabilité |
 
 ## Documentation
 
