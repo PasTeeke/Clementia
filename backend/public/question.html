@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="fr" data-app="clementia" data-theme="light">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Question / signalement</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%236b2c5c'/%3E%3Ctext x='16' y='23.5' font-family='sans-serif' font-size='21' font-weight='700' text-anchor='middle' fill='%23fff'%3EC%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/suite/suite.css">
+<script src="/suite/suite.js"></script>
+<style>
+  .login .card{ width:min(520px,100% - 48px); } .hint{ margin-bottom:20px; color:var(--muted); } textarea{ min-height:130px; }
+  .login > .back{ grid-area:3 / 2; justify-self:center; width:min(520px,100% - 48px); } .thanks .big{ margin-bottom:6px; font-size:24px; font-weight:650; color:var(--ok); }
+  @media (max-width:900px){ .login > .back{ grid-area:3 / 1; } }
+</style>
+</head>
+<body>
+<div class="login-wrap">
+  <button class="ghost themetoggle" id="themeBtn" onclick="toggleTheme()">Mode sombre</button>
+  <div class="login">
+    <div class="brand"><span class="logo" id="logoInit">C</span><div><div class="wordmark" id="brandName">Clementia</div><div class="sub">Question / signalement</div></div></div>
+    <div class="card">
+      <div id="form">
+        <h2>Poser une question ou faire un signalement</h2>
+        <p class="hint">Accessible à tous, sans compte. Vous pouvez rester anonyme. Le message est transmis par e-mail aux administrateurs.</p>
+        <label>Identité</label>
+        <div class="seg">
+          <button type="button" id="anonBtn" class="on" onclick="setAnon(true)">Anonyme</button>
+          <button type="button" id="namedBtn" onclick="setAnon(false)">Je me présente</button>
+        </div>
+        <div id="identity" class="hidden">
+          <label>Votre nom</label>
+          <input id="q_name" placeholder="Prénom Nom" />
+          <label>Votre e-mail (facultatif, pour être recontacté)</label>
+          <input id="q_email" placeholder="prenom.nom@entreprise.com" />
+        </div>
+        <label>Votre question</label>
+        <textarea id="q_question" placeholder="Votre question ou signalement…"></textarea>
+        <button class="btn block" id="sendBtn" onclick="send()">Envoyer</button>
+        <div id="q_msg" class="msg"></div>
+      </div>
+      <div id="thanks" class="thanks hidden">
+        <div class="big">Merci, votre message a été transmis.</div>
+        <p class="hint">Les administrateurs en ont été informés.</p>
+        <button class="ghost" onclick="again()">Envoyer une autre question</button>
+      </div>
+    </div>
+    <p class="back"><a href="/">← Retour à la connexion</a></p>
+  </div>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let anonymous = true;
+
+  function applyTheme(t){
+    document.documentElement.dataset.theme = t;
+    try { localStorage.setItem("cg_theme", t); } catch {}
+    $("themeBtn").textContent = t === "dark" ? "Mode clair" : "Mode sombre";
+  }
+  function toggleTheme(){ applyTheme((document.documentElement.dataset.theme === "dark") ? "light" : "dark"); }
+
+  function setAnon(a){
+    anonymous = a;
+    $("anonBtn").className = a ? "on" : "";
+    $("namedBtn").className = a ? "" : "on";
+    $("identity").classList.toggle("hidden", a);
+  }
+
+  async function send(){
+    const question = $("q_question").value;
+    const msg = $("q_msg");
+    if (!question.trim()){ msg.textContent = "La question est obligatoire."; msg.className = "msg err"; return; }
+    msg.textContent = "Envoi…"; msg.className = "msg"; $("sendBtn").disabled = true;
+    const payload = {
+      anonymous,
+      question,
+      name: anonymous ? null : $("q_name").value,
+      email: anonymous ? null : $("q_email").value,
+    };
+    try {
+      const r = await fetch("/api/signalements/public", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "Erreur lors de l'envoi");
+      $("form").classList.add("hidden");
+      $("thanks").classList.remove("hidden");
+    } catch (e) { msg.textContent = e.message; msg.className = "msg err"; }
+    finally { $("sendBtn").disabled = false; }
+  }
+
+  function again(){
+    $("q_question").value = ""; $("q_name").value = ""; $("q_email").value = "";
+    $("q_msg").textContent = "";
+    $("thanks").classList.add("hidden");
+    $("form").classList.remove("hidden");
+  }
+
+  (async function init(){
+    let saved = null; try { saved = localStorage.getItem("cg_theme"); } catch {}
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    applyTheme(saved || (prefersDark ? "dark" : "light"));
+    try {
+      const cfg = await fetch("/api/config").then(r => r.json());
+      if (cfg.orgName){
+        $("brandName").textContent = cfg.orgName;
+        $("logoInit").textContent = (cfg.orgName || "C").split(" ").map(p => p[0]).slice(0, 2).join("").toUpperCase();
+      }
+    } catch {}
+  })();
+</script>
+</body>
+</html>

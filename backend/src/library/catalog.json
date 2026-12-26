@@ -1,0 +1,351 @@
+{
+"themes": {
+"gouvernance": "Gouvernance",
+"risques": "Gestion des risques",
+"actifs": "Inventaire des actifs",
+"acces": "Identités et accès",
+"humain": "Sensibilisation et formation",
+"donnees": "Protection des données",
+"postes": "Postes et mobilité",
+"reseau": "Réseau",
+"maintien": "Mises à jour et vulnérabilités",
+"admin": "Administration",
+"journaux": "Journalisation et détection",
+"incidents": "Incidents",
+"continuite": "Sauvegarde et continuité",
+"fournisseurs": "Fournisseurs",
+"physique": "Sécurité physique",
+"vieprivee": "Vie privée"
+},
+"controls": [
+{
+"name": "Politique de sécurité approuvée par la direction",
+"theme": "gouvernance",
+"category": "Gouvernance",
+"description": "Document signé, diffusé et relu chaque année."
+},
+{
+"name": "Rôles et responsabilités de sécurité définis",
+"theme": "gouvernance",
+"category": "Gouvernance",
+"description": "Un référent sécurité est nommé et connu du personnel."
+},
+{
+"name": "Audits et tests réguliers",
+"theme": "gouvernance",
+"category": "Gouvernance",
+"description": "Programme annuel d'audits internes et de tests d'intrusion, avec suivi des écarts."
+},
+{
+"name": "Analyse de risques tenue à jour",
+"theme": "risques",
+"category": "Gouvernance",
+"description": "Revue au moins annuelle, et à chaque changement important."
+},
+{
+"name": "Inventaire des actifs",
+"theme": "actifs",
+"category": "Organisationnel",
+"description": "Matériels, logiciels, données et services, avec un propriétaire pour chacun."
+},
+{
+"name": "Classification des informations",
+"theme": "actifs",
+"category": "Organisationnel",
+"description": "Niveaux de sensibilité définis et règles d'usage par niveau."
+},
+{
+"name": "Authentification multifacteur",
+"theme": "acces",
+"category": "Technique",
+"description": "Exigée pour les accès distants, l'administration et la messagerie."
+},
+{
+"name": "Revue périodique des droits",
+"theme": "acces",
+"category": "Organisationnel",
+"description": "Les droits sont relus par les responsables et les comptes inutiles fermés."
+},
+{
+"name": "Procédure d'arrivée, de mobilité et de départ",
+"theme": "acces",
+"category": "Organisationnel",
+"description": "Les accès suivent la situation réelle de la personne."
+},
+{
+"name": "Gestionnaire de mots de passe",
+"theme": "acces",
+"category": "Technique",
+"description": "Outil fourni au personnel, avec des règles de choix des mots de passe."
+},
+{
+"name": "Sensibilisation du personnel",
+"theme": "humain",
+"category": "Organisationnel",
+"description": "Séance à l'arrivée puis rappel annuel, avec simulation d'hameçonnage."
+},
+{
+"name": "Charte informatique signée",
+"theme": "humain",
+"category": "Gouvernance",
+"description": "Règles d'usage annexées au règlement intérieur ou au contrat."
+},
+{
+"name": "Chiffrement des postes et supports mobiles",
+"theme": "donnees",
+"category": "Technique",
+"description": "Chiffrement complet du disque, avec clés de secours conservées."
+},
+{
+"name": "Chiffrement des échanges",
+"theme": "donnees",
+"category": "Technique",
+"description": "TLS à jour sur tous les services exposés."
+},
+{
+"name": "Antivirus ou EDR géré de façon centrale",
+"theme": "postes",
+"category": "Technique",
+"description": "Couverture complète du parc et alertes suivies."
+},
+{
+"name": "Durcissement des postes et serveurs",
+"theme": "postes",
+"category": "Technique",
+"description": "Configuration de référence appliquée et contrôlée."
+},
+{
+"name": "Cloisonnement du réseau",
+"theme": "reseau",
+"category": "Technique",
+"description": "Zones séparées et flux filtrés entre elles."
+},
+{
+"name": "Filtrage des accès à Internet",
+"theme": "reseau",
+"category": "Technique",
+"description": "Passerelle ou résolveur filtrant, avec journaux."
+},
+{
+"name": "Accès distant sécurisé",
+"theme": "reseau",
+"category": "Technique",
+"description": "VPN ou accès équivalent avec authentification forte."
+},
+{
+"name": "Protection de la messagerie",
+"theme": "reseau",
+"category": "Technique",
+"description": "Filtrage, SPF, DKIM et DMARC en place."
+},
+{
+"name": "Gestion des correctifs",
+"theme": "maintien",
+"category": "Technique",
+"description": "Délais fixés selon la gravité, et suivi des exceptions."
+},
+{
+"name": "Analyse régulière des vulnérabilités",
+"theme": "maintien",
+"category": "Technique",
+"description": "Balayage interne et externe, avec plan de correction."
+},
+{
+"name": "Suivi des logiciels en fin de vie",
+"theme": "maintien",
+"category": "Organisationnel",
+"description": "Liste des versions sans support et date de remplacement."
+},
+{
+"name": "Comptes d'administration séparés",
+"theme": "admin",
+"category": "Technique",
+"description": "Comptes nominatifs dédiés, jamais utilisés pour la messagerie ou le web."
+},
+{
+"name": "Poste d'administration dédié",
+"theme": "admin",
+"category": "Technique",
+"description": "Poste sans accès direct à Internet."
+},
+{
+"name": "Journaux centralisés",
+"theme": "journaux",
+"category": "Technique",
+"description": "Collecte des systèmes importants, heure synchronisée, durée de conservation fixée."
+},
+{
+"name": "Surveillance des alertes de sécurité",
+"theme": "journaux",
+"category": "Organisationnel",
+"description": "Alertes qualifiées chaque jour ouvré, ou service managé."
+},
+{
+"name": "Procédure de gestion des incidents",
+"theme": "incidents",
+"category": "Organisationnel",
+"description": "Qui fait quoi, contacts, obligations de notification."
+},
+{
+"name": "Exercice de crise annuel",
+"theme": "incidents",
+"category": "Organisationnel",
+"description": "Scénario joué avec la direction et compte rendu."
+},
+{
+"name": "Sauvegardes hors ligne",
+"theme": "continuite",
+"category": "Technique",
+"description": "Au moins une copie déconnectée ou non modifiable."
+},
+{
+"name": "Test de restauration",
+"theme": "continuite",
+"category": "Technique",
+"description": "Restauration réelle vérifiée à intervalles réguliers."
+},
+{
+"name": "Plan de continuité et de reprise",
+"theme": "continuite",
+"category": "Organisationnel",
+"description": "Priorités, délais visés et moyens de repli."
+},
+{
+"name": "Clauses de sécurité dans les contrats",
+"theme": "fournisseurs",
+"category": "Gouvernance",
+"description": "Exigences, droit d'audit, notification d'incident, fin de contrat."
+},
+{
+"name": "Évaluation des fournisseurs critiques",
+"theme": "fournisseurs",
+"category": "Organisationnel",
+"description": "Questionnaire avant signature puis chaque année."
+},
+{
+"name": "Contrôle d'accès aux locaux techniques",
+"theme": "physique",
+"category": "Physique",
+"description": "Accès nominatif, journal des entrées, visiteurs accompagnés."
+},
+{
+"name": "Registre des traitements",
+"theme": "vieprivee",
+"category": "Gouvernance",
+"description": "Registre tenu à jour avec bases légales et durées de conservation."
+},
+{
+"name": "Procédure de réponse aux droits des personnes",
+"theme": "vieprivee",
+"category": "Organisationnel",
+"description": "Réponse sous un mois et preuve conservée."
+}
+],
+"scenarios": [
+{
+"title": "Rançongiciel sur les serveurs",
+"source": "Cybercriminel",
+"description": "Chiffrement des serveurs et des sauvegardes accessibles, arrêt de l'activité et menace de publication des données.",
+"likelihood": 3,
+"impact": 4
+},
+{
+"title": "Vol d'identifiants par hameçonnage",
+"source": "Cybercriminel",
+"description": "Un utilisateur saisit ses identifiants sur un faux site. L'attaquant accède à sa messagerie puis rebondit.",
+"likelihood": 4,
+"impact": 3
+},
+{
+"title": "Fraude au virement",
+"source": "Crime organisé",
+"description": "Un message imite un dirigeant ou un fournisseur pour faire modifier un RIB ou déclencher un paiement.",
+"likelihood": 3,
+"impact": 3
+},
+{
+"title": "Exploitation d'un service exposé sur Internet",
+"source": "Cybercriminel",
+"description": "Une vulnérabilité non corrigée sur un service exposé donne accès au réseau interne.",
+"likelihood": 3,
+"impact": 4
+},
+{
+"title": "Compromission d'un prestataire",
+"source": "État",
+"description": "L'attaquant passe par les accès ou les mises à jour d'un fournisseur.",
+"likelihood": 2,
+"impact": 4
+},
+{
+"title": "Fuite de données clients",
+"source": "Initié",
+"description": "Des données personnelles sont copiées ou publiées par une personne qui y avait accès.",
+"likelihood": 2,
+"impact": 4
+},
+{
+"title": "Perte ou vol d'un ordinateur portable",
+"source": "Erreur interne",
+"description": "Un poste contenant des données sensibles est perdu en déplacement.",
+"likelihood": 3,
+"impact": 2
+},
+{
+"title": "Erreur de configuration dans le cloud",
+"source": "Erreur interne",
+"description": "Un espace de stockage ou une base devient lisible publiquement.",
+"likelihood": 3,
+"impact": 3
+},
+{
+"title": "Indisponibilité de l'hébergeur",
+"source": "Erreur interne",
+"description": "Panne ou sinistre chez l'hébergeur, sans solution de repli testée.",
+"likelihood": 2,
+"impact": 4
+},
+{
+"title": "Déni de service sur un site public",
+"source": "Hacktiviste",
+"description": "Le site ou le service en ligne est saturé pendant plusieurs heures.",
+"likelihood": 3,
+"impact": 2
+},
+{
+"title": "Départ d'une personne clé",
+"source": "Erreur interne",
+"description": "Un savoir technique non documenté est perdu et un système n'est plus maintenu.",
+"likelihood": 3,
+"impact": 3
+},
+{
+"title": "Compte d'un ancien salarié encore actif",
+"source": "Initié",
+"description": "Un accès non fermé est utilisé après le départ.",
+"likelihood": 3,
+"impact": 3
+},
+{
+"title": "Sabotage par un administrateur",
+"source": "Initié",
+"description": "Une personne disposant de droits élevés détruit des données ou des sauvegardes.",
+"likelihood": 1,
+"impact": 4
+},
+{
+"title": "Espionnage d'un projet sensible",
+"source": "Concurrent",
+"description": "Des documents stratégiques sont recherchés et copiés de façon ciblée.",
+"likelihood": 2,
+"impact": 3
+},
+{
+"title": "Logiciel sans support éditeur",
+"source": "Erreur interne",
+"description": "Un système en fin de vie ne reçoit plus de correctif et reste indispensable à l'activité.",
+"likelihood": 3,
+"impact": 3
+}
+]
+}
